@@ -12,96 +12,97 @@ use Tests\TestCase;
 
 class PilihAdminTest extends TestCase
 {
-  use RefreshDatabase;
+    use RefreshDatabase;
 
-  protected function setUp(): void
-  {
-    parent::setUp();
+    protected function setUp(): void
+    {
+        parent::setUp();
 
-    $this->seed(KandidatSeeder::class);
-  }
-  private function admin(): User
-  {
-    return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);
-  }
+        $this->seed(KandidatSeeder::class);
+    }
 
-  private function pemilih(): User
-  {
-    return User::factory()->create(['role' => 'pemilih', 'status_aktif' => true]);
-  }
+    private function admin(): User
+    {
+        return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);
+    }
 
-  private function mulaiPemilihan(): void
-  {
-    app(PengaturanRepository::class)->perbaruiBanyak([
-      'status_pemilihan' => 'berlangsung',
-      'waktu_selesai' => Carbon::now('Asia/Jakarta')->addDay()->format('Y-m-d H:i:s'),
-    ]);
-  }
+    private function pemilih(): User
+    {
+        return User::factory()->create(['role' => 'pemilih', 'status_aktif' => true]);
+    }
 
-  private function idKandidatPertama(): int|string
-  {
-    return app(KandidatRepository::class)->aktif()[0]['id'];
-  }
+    private function mulaiPemilihan(): void
+    {
+        app(PengaturanRepository::class)->perbaruiBanyak([
+            'status_pemilihan' => 'berlangsung',
+            'waktu_selesai' => Carbon::now('Asia/Jakarta')->addDay()->format('Y-m-d H:i:s'),
+        ]);
+    }
 
-  public function test_daftar_kandidat_tampil_untuk_pengunjung_dan_pemilih(): void
-  {
-    $this->get('/daftar-kandidat')
-      ->assertOk()
-      ->assertSee('Daftar Kandidat')
-      ->assertDontSee('Mode pratinjau admin');
+    private function idKandidatPertama(): int|string
+    {
+        return app(KandidatRepository::class)->aktif()[0]['id'];
+    }
 
-    $this->actingAs($this->pemilih())
-      ->get('/daftar-kandidat')
-      ->assertOk()
-      ->assertDontSee('Mode pratinjau admin');
-  }
+    public function test_daftar_kandidat_tampil_untuk_pengunjung_dan_pemilih(): void
+    {
+        $this->get('/daftar-kandidat')
+            ->assertOk()
+            ->assertSee('Daftar Kandidat')
+            ->assertDontSee('Mode pratinjau admin');
 
-  public function test_admin_bisa_membuka_daftar_kandidat_dalam_mode_pratinjau(): void
-  {
-    $this->actingAs($this->admin())
-      ->get('/daftar-kandidat')
-      ->assertOk()
-      ->assertSee('Daftar Kandidat')
-      ->assertSee('Mode pratinjau admin')
-      ->assertSee('Lihat Halaman Pilih');
-  }
+        $this->actingAs($this->pemilih())
+            ->get('/daftar-kandidat')
+            ->assertOk()
+            ->assertDontSee('Mode pratinjau admin');
+    }
 
-  public function test_admin_bisa_membuka_halaman_pilih_tetapi_tanpa_tombol_kirim(): void
-  {
-    $this->mulaiPemilihan();
+    public function test_admin_bisa_membuka_daftar_kandidat_dalam_mode_pratinjau(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/daftar-kandidat')
+            ->assertOk()
+            ->assertSee('Daftar Kandidat')
+            ->assertSee('Mode pratinjau admin')
+            ->assertSee('Lihat Halaman Pilih');
+    }
 
-    $this->actingAs($this->admin())
-      ->get('/pilih')
-      ->assertOk()
-      ->assertSee('Mode pratinjau admin')
-      ->assertSee('Hanya pratinjau')
-      ->assertDontSee('Kirim Suara');
-  }
+    public function test_admin_bisa_membuka_halaman_pilih_tetapi_tanpa_tombol_kirim(): void
+    {
+        $this->mulaiPemilihan();
 
-  public function test_admin_tidak_bisa_mengirim_suara(): void
-  {
-    $this->mulaiPemilihan();
-    $admin = $this->admin();
+        $this->actingAs($this->admin())
+            ->get('/pilih')
+            ->assertOk()
+            ->assertSee('Mode pratinjau admin')
+            ->assertSee('Hanya pratinjau')
+            ->assertDontSee('Kirim Suara');
+    }
 
-    $this->actingAs($admin)
-      ->from('/pilih')
-      ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
-      ->assertRedirect('/pilih')
-      ->assertSessionHasErrors('vote');
+    public function test_admin_tidak_bisa_mengirim_suara(): void
+    {
+        $this->mulaiPemilihan();
+        $admin = $this->admin();
 
-    $this->assertFalse((bool) $admin->sudah_memilih);
-  }
+        $this->actingAs($admin)
+            ->from('/pilih')
+            ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
+            ->assertRedirect('/pilih')
+            ->assertSessionHasErrors('vote');
 
-  public function test_pemilih_biasa_tetap_bisa_mengirim_suara(): void
-  {
-    $this->mulaiPemilihan();
-    $pemilih = $this->pemilih();
+        $this->assertFalse((bool) $admin->sudah_memilih);
+    }
 
-    $this->actingAs($pemilih)
-      ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
-      ->assertRedirect(route('pilih.index'))
-      ->assertSessionHas('status', 'suara_terkirim');
+    public function test_pemilih_biasa_tetap_bisa_mengirim_suara(): void
+    {
+        $this->mulaiPemilihan();
+        $pemilih = $this->pemilih();
 
-    $this->assertTrue((bool) $pemilih->fresh()->sudah_memilih);
-  }
+        $this->actingAs($pemilih)
+            ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
+            ->assertRedirect(route('pilih.index'))
+            ->assertSessionHas('status', 'suara_terkirim');
+
+        $this->assertTrue((bool) $pemilih->fresh()->sudah_memilih);
+    }
 }

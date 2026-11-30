@@ -12,6 +12,7 @@ use App\Repositories\KandidatRepository;
 use App\Repositories\PemilihRepository;
 use App\Repositories\PengaturanRepository;
 use App\Repositories\PengumumanRepository;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // PRD §8: HTTPS wajib di seluruh halaman saat produksi.
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         View::composer(['components.footer', 'components.navbar'], function ($view): void {
             $view->with('siteSettings', app(PengaturanRepository::class)->semua());
         });

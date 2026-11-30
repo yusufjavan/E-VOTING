@@ -15,7 +15,7 @@ class DummyKandidatRepository implements KandidatRepository
 
         usort(
             $items,
-            fn(array $a, array $b): int => ((int) ($a['nomor_urut'] ?? 0)) <=> ((int) ($b['nomor_urut'] ?? 0))
+            fn (array $a, array $b): int => ((int) ($a['nomor_urut'] ?? 0)) <=> ((int) ($b['nomor_urut'] ?? 0))
         );
 
         return array_values($items);
@@ -25,7 +25,7 @@ class DummyKandidatRepository implements KandidatRepository
     {
         return array_values(array_filter(
             $this->semua(),
-            fn(array $kandidat): bool => (bool) ($kandidat['aktif'] ?? false)
+            fn (array $kandidat): bool => (bool) ($kandidat['aktif'] ?? false)
         ));
     }
 
@@ -89,7 +89,7 @@ class DummyKandidatRepository implements KandidatRepository
         $items = $this->loadStore();
         $filtered = array_values(array_filter(
             $items,
-            fn(array $kandidat): bool => (string) $kandidat['id'] !== (string) $id
+            fn (array $kandidat): bool => (string) $kandidat['id'] !== (string) $id
         ));
 
         if (count($filtered) === count($items)) {

@@ -36,7 +36,6 @@ class UserFactory extends Factory
             'role' => 'pemilih',
             'status_aktif' => true,
             'sudah_memilih' => false,
-            'waktu_memilih' => null,
             'remember_token' => Str::random(10),
         ];
     }

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Repositories\PemilihRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class EloquentPemilihRepository implements PemilihRepository
 {
@@ -61,7 +62,6 @@ class EloquentPemilihRepository implements PemilihRepository
             ->where('sudah_memilih', false)
             ->update([
                 'sudah_memilih' => true,
-                'waktu_memilih' => now(),
             ]);
 
         return $updated > 0;
@@ -97,8 +97,7 @@ class EloquentPemilihRepository implements PemilihRepository
             'role' => 'pemilih',
             'status_aktif' => (bool) ($data['status_aktif'] ?? true),
             'sudah_memilih' => false,
-            'waktu_memilih' => null,
-            'password' => $kodeAkses !== '' ? $kodeAkses : 'CSSMORA2026',
+            'password' => $kodeAkses !== '' ? $kodeAkses : $this->kodeAksesAcak(),
             'email_verified_at' => now(),
         ]);
 
@@ -156,6 +155,15 @@ class EloquentPemilihRepository implements PemilihRepository
         return User::query()->where('role', 'pemilih');
     }
 
+    /**
+     * Kode akses acak sebagai jaring pengaman bila admin tidak mengisi kode.
+     * Tidak boleh ada kredensial bersama yang dapat ditebak.
+     */
+    private function kodeAksesAcak(): string
+    {
+        return Str::upper(Str::random(12));
+    }
+
     private function findByIdentifier(string $identifier): ?User
     {
         $trimmed = trim($identifier);
@@ -188,7 +196,6 @@ class EloquentPemilihRepository implements PemilihRepository
             'asal_instansi' => (string) ($user->asal_instansi ?? ''),
             'status_aktif' => (bool) $user->status_aktif,
             'sudah_memilih' => (bool) $user->sudah_memilih,
-            'waktu_memilih' => $user->waktu_memilih?->toIso8601String(),
         ];
     }
 }

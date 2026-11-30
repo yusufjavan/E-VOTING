@@ -4,6 +4,7 @@ namespace App\Repositories\Dummy;
 
 use App\Repositories\Dummy\Concerns\UsesDummyStore;
 use App\Repositories\PemilihRepository;
+use Illuminate\Support\Str;
 
 class DummyPemilihRepository implements PemilihRepository
 {
@@ -91,9 +92,8 @@ class DummyPemilihRepository implements PemilihRepository
                     return false;
                 }
 
-                // Catat status partisipasi saja; tidak ada referensi ke kandidat terpilih.
+                // Catat status partisipasi saja; tanpa kandidat terpilih dan tanpa waktu pencoblosan.
                 $items[$index]['sudah_memilih'] = true;
-                $items[$index]['waktu_memilih'] = now()->toIso8601String();
                 $this->saveStore($items);
 
                 return true;
@@ -129,7 +129,7 @@ class DummyPemilihRepository implements PemilihRepository
     public function simpan(array $data): array
     {
         $items = $this->loadStore();
-        $kodeAkses = (string) ($data['kode_akses'] ?? 'CSSMORA2026');
+        $kodeAkses = (string) ($data['kode_akses'] ?? Str::upper(Str::random(12)));
 
         $baru = [
             'id' => $this->nextId($items),
@@ -206,7 +206,8 @@ class DummyPemilihRepository implements PemilihRepository
      */
     protected function sanitize(array $pemilih): array
     {
-        unset($pemilih['kode_akses_hash']);
+        // Jangan pernah membocorkan kredensial maupun waktu pencoblosan.
+        unset($pemilih['kode_akses_hash'], $pemilih['waktu_memilih']);
 
         return $pemilih;
     }

@@ -61,11 +61,11 @@ class HasilController extends Controller
             view('admin.hasil.laporan', ['laporan' => $laporan, 'mode' => 'pdf'])->render()
         );
 
-        $namaBerkas = 'laporan-hasil-pemungutan-suara-' . Carbon::now('Asia/Jakarta')->format('Ymd-His') . '.pdf';
+        $namaBerkas = 'laporan-hasil-pemungutan-suara-'.Carbon::now('Asia/Jakarta')->format('Ymd-His').'.pdf';
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $namaBerkas . '"',
+            'Content-Disposition' => 'attachment; filename="'.$namaBerkas.'"',
             'Cache-Control' => 'no-store, private',
         ]);
     }

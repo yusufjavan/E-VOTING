@@ -17,8 +17,7 @@ class PemungutanSuaraService
         private readonly KandidatRepository $kandidatRepository,
         private readonly PengaturanRepository $pengaturanRepository,
         private readonly HasilSuaraRepository $hasilSuaraRepository,
-    ) {
-    }
+    ) {}
 
     /**
      * Proses pemberian suara secara aman di server:

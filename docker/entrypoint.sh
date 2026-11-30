@@ -1,0 +1,36 @@
+#!/bin/sh
+set -e
+
+cd /var/www/html
+
+# Pastikan APP_KEY ada (wajib untuk enkripsi sesi/cookie).
+if [ -z "${APP_KEY}" ]; then
+    echo "[entrypoint] APP_KEY kosong — membuat key sementara. Sebaiknya set APP_KEY di environment."
+    php artisan key:generate --force
+fi
+
+# Tautan storage publik untuk foto kandidat.
+php artisan storage:link 2>/dev/null || true
+
+# Tunggu database siap (maksimal ~60 detik), lalu migrasi.
+echo "[entrypoint] Menunggu database & menjalankan migrasi..."
+tries=0
+until php artisan migrate --force 2>/dev/null; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 30 ]; then
+        echo "[entrypoint] Gagal migrasi setelah menunggu. Melanjutkan tanpa migrasi (periksa koneksi DB)."
+        break
+    fi
+    echo "[entrypoint] Database belum siap, mencoba lagi dalam 2 detik... ($tries/30)"
+    sleep 2
+done
+
+# Cache konfigurasi/route/view untuk performa produksi.
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# Pastikan izin direktori tulis benar.
+chown -R www-data:www-data storage bootstrap/cache || true
+
+exec "$@"

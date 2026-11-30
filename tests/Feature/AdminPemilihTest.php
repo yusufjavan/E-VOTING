@@ -17,6 +17,7 @@ class AdminPemilihTest extends TestCase
 
         $this->seed(UserSeeder::class);
     }
+
     public function test_non_admin_cannot_access_manajemen_pemilih(): void
     {
         $pemilih = User::factory()->make([

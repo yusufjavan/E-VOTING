@@ -34,39 +34,11 @@
     $donutCircumference = 2 * M_PI * $donutRadius;
     $donutOffset = $donutCircumference * (1 - max(0, min(100, $persentaseSudah)) / 100);
 
-    // Line/Area chart SVG geometry
-    $chartWidth = 600;
-    $chartHeight = 165;
-    $padX = 18;
-    $padTop = 20;
-    $padBottom = 18;
-    $plotWidth = $chartWidth - ($padX * 2);
-    $plotHeight = $chartHeight - $padTop - $padBottom;
-
-    $points = collect($aktivitasSuara ?? []);
-    $maxJumlah = max(1, (int) ($points->max('jumlah') ?? 1));
-    $countPoints = max(1, $points->count());
-
-    $coords = $points->values()->map(function (array $item, int $index) use ($countPoints, $padX, $plotWidth, $padTop, $plotHeight, $maxJumlah): array {
-        $x = $countPoints > 1
-            ? $padX + ($index / ($countPoints - 1)) * $plotWidth
-            : $padX + ($plotWidth / 2);
-        $ratio = ((int) $item['jumlah']) / $maxJumlah;
-        $y = $padTop + $plotHeight - ($ratio * $plotHeight);
-
-        return [
-            'x' => round($x, 1),
-            'y' => round($y, 1),
-            'label' => $item['label'],
-            'jumlah' => (int) $item['jumlah'],
-        ];
-    });
-
-    $polylinePoints = $coords->map(fn (array $c): string => "{$c['x']},{$c['y']}")->implode(' ');
-    $baselineY = $padTop + $plotHeight;
-    $areaPoints = $coords->isNotEmpty()
-        ? "{$coords->first()['x']},{$baselineY} {$polylinePoints} {$coords->last()['x']},{$baselineY}"
-        : '';
+    // Partisipasi (tanpa dimensi waktu, demi kerahasiaan suara)
+    $suaraMasuk = (int) ($statistik['total_suara_masuk'] ?? 0);
+    $sudahMemilih = (int) ($statistik['sudah_memilih'] ?? 0);
+    $belumMemilih = (int) ($statistik['belum_memilih'] ?? 0);
+    $lebarSudah = max(0, min(100, $persentaseSudah));
 
     // Format jadwal mulai & selesai
     $formatJadwal = function (?string $raw): string {
@@ -226,75 +198,41 @@
                 </div>
             </div>
 
-            {{-- Right: Aktivitas Pemungutan Suara (Area/Line Chart) --}}
+            {{-- Right: Partisipasi Pemungutan Suara (tanpa dimensi waktu) --}}
             <div class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-7">
                 <div>
-                    <h3 class="text-[15px] font-bold text-slate-800">Aktivitas pemungutan suara</h3>
-                    <p class="mt-0.5 text-xs text-slate-400">Distribusi suara masuk hari ini</p>
+                    <h3 class="text-[15px] font-bold text-slate-800">Partisipasi pemungutan suara</h3>
+                    <p class="mt-0.5 text-xs text-slate-400">Jumlah agregat &bull; waktu pencoblosan tidak direkam demi kerahasiaan</p>
 
                     <div class="mt-4 flex items-baseline gap-2">
                         <span class="text-3xl font-bold tracking-tight text-slate-900">
-                            {{ number_format($statistik['total_suara_masuk'], 0, ',', '.') }}
+                            {{ number_format($suaraMasuk, 0, ',', '.') }}
                         </span>
                         <span class="text-xs font-medium text-slate-500">suara masuk</span>
                     </div>
                 </div>
 
                 <div class="my-4">
-                    <svg
-                        class="h-44 w-full overflow-visible"
-                        viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}"
-                        preserveAspectRatio="none"
-                        aria-label="Grafik aktivitas pemungutan suara"
-                    >
-                        <defs>
-                            <linearGradient id="votingAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#D9EEAC" stop-opacity="0.8" />
-                                <stop offset="100%" stop-color="#F3FAE3" stop-opacity="0.2" />
-                            </linearGradient>
-                        </defs>
+                    <div class="flex h-4 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Perbandingan sudah dan belum memilih">
+                        <div class="h-full bg-[#0A47D6]" style="width: {{ $lebarSudah }}%"></div>
+                    </div>
 
-                        @if ($areaPoints !== '')
-                            <polygon points="{{ $areaPoints }}" fill="url(#votingAreaGradient)" />
-                        @endif
-
-                        @if ($polylinePoints !== '')
-                            <polyline
-                                points="{{ $polylinePoints }}"
-                                fill="none"
-                                stroke="#0A47D6"
-                                stroke-width="2.5"
-                                stroke-linejoin="round"
-                                stroke-linecap="round"
-                            />
-                        @endif
-
-                        @foreach ($coords as $point)
-                            <circle
-                                cx="{{ $point['x'] }}"
-                                cy="{{ $point['y'] }}"
-                                r="4.2"
-                                fill="#FFFFFF"
-                                stroke="#0A47D6"
-                                stroke-width="2.2"
-                            >
-                                <title>{{ $point['label'] }}: {{ $point['jumlah'] }} suara</title>
-                            </circle>
-                        @endforeach
-                    </svg>
-
-                    {{-- Time Axis Labels --}}
-                    <div class="mt-1 flex items-center justify-between px-2 text-[11px] text-slate-400">
-                        @foreach ($coords as $idx => $point)
-                            @if ($idx % 2 === 0)
-                                <span>{{ $point['label'] }}</span>
-                            @endif
-                        @endforeach
+                    <div class="mt-4 grid grid-cols-2 gap-4">
+                        <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                            <p class="text-xs font-medium text-slate-500">Sudah memilih</p>
+                            <p class="mt-1 text-2xl font-bold text-slate-900">{{ number_format($sudahMemilih, 0, ',', '.') }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">{{ $persentaseDisplay }}% dari pemilih aktif</p>
+                        </div>
+                        <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                            <p class="text-xs font-medium text-slate-500">Belum memilih</p>
+                            <p class="mt-1 text-2xl font-bold text-slate-900">{{ number_format($belumMemilih, 0, ',', '.') }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">{{ $persentaseBelumDisplay }}% dari pemilih aktif</p>
+                        </div>
                     </div>
                 </div>
 
                 <div class="border-t border-slate-100 pt-3 text-xs text-slate-400">
-                    Diperbarui pada {{ $diperbaruiPada }} WIB &bull; Pembaruan berkala
+                    Diperbarui pada {{ $diperbaruiPada }} WIB &bull; Hanya menampilkan jumlah, bukan identitas atau waktu
                 </div>
             </div>
         </section>

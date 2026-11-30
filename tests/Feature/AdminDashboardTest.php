@@ -9,6 +9,7 @@ use Tests\TestCase;
 class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_guest_is_redirected_to_login_from_admin_dashboard(): void
     {
         $response = $this->get('/admin/dashboard');
@@ -45,7 +46,7 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('Belum Memilih');
         $response->assertSee('Total Kandidat');
         $response->assertSee('Partisipasi pemilih');
-        $response->assertSee('Aktivitas pemungutan suara');
+        $response->assertSee('Partisipasi pemungutan suara');
         $response->assertSee('Pemilihan aktif');
         $response->assertSee('Pengumuman terbaru');
         $response->assertSee('Ahmad Fauzan');

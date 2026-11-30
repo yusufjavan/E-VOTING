@@ -20,7 +20,6 @@ use Illuminate\Notifications\Notifiable;
     'role',
     'status_aktif',
     'sudah_memilih',
-    'waktu_memilih',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -40,7 +39,6 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status_aktif' => 'boolean',
             'sudah_memilih' => 'boolean',
-            'waktu_memilih' => 'datetime',
         ];
     }
 

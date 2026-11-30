@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -93,6 +94,10 @@ class PemilihController extends Controller
             'kode_akses' => ['nullable', 'string', 'max:64'],
         ]);
 
+        // Tidak ada kredensial bersama: bila kosong, buat kode acak yang kuat.
+        $kodeDiisi = ! empty($validated['kode_akses']);
+        $kodeAkses = $kodeDiisi ? $validated['kode_akses'] : Str::upper(Str::random(12));
+
         $this->pemilihRepository->simpan([
             'nim' => $validated['nim'],
             'nia_pbsb' => $validated['nia_pbsb'],
@@ -101,12 +106,17 @@ class PemilihController extends Controller
             'angkatan' => $validated['angkatan'],
             'asal_instansi' => $validated['asal_instansi'],
             'status_aktif' => $request->boolean('status_aktif', true),
-            'kode_akses' => $validated['kode_akses'] ?: 'CSSMORA2026',
+            'kode_akses' => $kodeAkses,
         ]);
+
+        $pesan = $kodeDiisi
+            ? 'Data pemilih berhasil ditambahkan.'
+            : 'Data pemilih berhasil ditambahkan. Kode akses yang dibuat otomatis: '.$kodeAkses
+                .' — catat sekarang, kode ini tidak dapat ditampilkan kembali.';
 
         return redirect()
             ->route('admin.pemilih.index')
-            ->with('status', 'Data pemilih berhasil ditambahkan.');
+            ->with('status', $pesan);
     }
 
     public function update(Request $request, int|string $id): RedirectResponse

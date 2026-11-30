@@ -29,7 +29,7 @@ Route::middleware('auth')->get('/dashboard', function (Request $request) {
 })->name('dashboard');
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', fn() => redirect()->route('admin.dashboard'));
+    Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
 
     Route::prefix('pemilih')->name('pemilih.')->group(function () {
@@ -76,10 +76,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // Daftar Kandidat
 Route::get('/daftar-kandidat', DaftarKandidatController::class)->name('daftar-kandidat');
 
-// Pilih Kandidat
-Route::prefix('pilih')->name('pilih.')->group(function () {
+// Pilih Kandidat – wajib login agar suara terikat ke akun pemilih yang sah.
+Route::middleware('auth')->prefix('pilih')->name('pilih.')->group(function () {
     Route::get('/', [PilihController::class, 'index'])->name('index');
-    Route::post('/', [PilihController::class, 'store'])->name('store');
+    Route::post('/', [PilihController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -88,4 +90,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
