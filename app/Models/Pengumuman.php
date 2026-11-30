@@ -11,7 +11,9 @@ class Pengumuman extends Model
     protected $fillable = [
         'judul',
         'isi',
+        'kategori',
         'tanggal',
+        'dipublikasikan_pada',
         'dipublikasikan',
     ];
 
@@ -19,6 +21,7 @@ class Pengumuman extends Model
     {
         return [
             'tanggal' => 'date',
+            'dipublikasikan_pada' => 'datetime',
             'dipublikasikan' => 'boolean',
         ];
     }

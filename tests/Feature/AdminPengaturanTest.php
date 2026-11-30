@@ -5,10 +5,20 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Repositories\PengaturanRepository;
 use Carbon\Carbon;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminPengaturanTest extends TestCase
 {
+  use RefreshDatabase;
+
+  protected function setUp(): void
+  {
+    parent::setUp();
+
+    $this->seed(DatabaseSeeder::class);
+  }
   private function admin(): User
   {
     return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);

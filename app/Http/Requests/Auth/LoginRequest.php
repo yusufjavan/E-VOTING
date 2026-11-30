@@ -53,7 +53,7 @@ class LoginRequest extends FormRequest
             })
             ->first();
 
-        if (! $user || ! Hash::check($this->input('password'), $user->password)) {
+        if (! $user || ! $user->status_aktif || ! Hash::check($this->input('password'), $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

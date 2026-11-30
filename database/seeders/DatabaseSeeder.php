@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             KandidatSeeder::class,
             PengaturanPemilihanSeeder::class,
             PengumumanSeeder::class,
+            SuaraSeeder::class,
         ]);
     }
 }

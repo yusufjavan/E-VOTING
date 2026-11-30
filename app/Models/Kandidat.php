@@ -14,6 +14,7 @@ class Kandidat extends Model
         'nama_ketua',
         'nama_wakil',
         'foto',
+        'foto_path',
         'tagline',
         'latar_ketua',
         'latar_wakil',
@@ -21,6 +22,7 @@ class Kandidat extends Model
         'visi_utama',
         'misi',
         'program_kerja',
+        'status',
     ];
 
     protected function casts(): array

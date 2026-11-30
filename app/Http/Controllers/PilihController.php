@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Session;
+use App\Models\User;
 use App\Repositories\KandidatRepository;
+use App\Repositories\PemilihRepository;
 use App\Repositories\PengaturanRepository;
+use App\Services\PemungutanSuaraService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
+use RuntimeException;
 
 class PilihController extends Controller
 {
@@ -14,20 +17,23 @@ class PilihController extends Controller
     protected $kandidatRepo;
     protected $pengaturanRepo;
 
-    public function __construct(KandidatRepository $kandidatRepo, PengaturanRepository $pengaturanRepo)
-    {
+    public function __construct(
+        KandidatRepository $kandidatRepo,
+        PengaturanRepository $pengaturanRepo,
+        private readonly PemilihRepository $pemilihRepo,
+        private readonly PemungutanSuaraService $pemungutanSuaraService,
+    ) {
         $this->kandidatRepo   = $kandidatRepo;
         $this->pengaturanRepo = $pengaturanRepo;
     }
 
     /**
-     * Tampilkan halaman pilih kandidat (demo tanpa login).
+     * Tampilkan halaman pilih kandidat.
      */
     public function index(Request $request)
     {
-        // Demo: gunakan voter ID tetap 1
-        $voterId  = self::PEMILIH_DEMO_ID; // TODO: ganti ke Auth::id() bila login diaktifkan
-        $hasVoted = Cache::get("sudah_memilih.$voterId", false);
+        $voterId  = $this->resolveVoterId($request);
+        $hasVoted = $voterId !== null ? $this->pemilihRepo->sudahMemilih($voterId) : false;
 
         $candidates = $this->kandidatRepo->aktif();
         $election   = $this->pengaturanRepo->semua();
@@ -37,7 +43,7 @@ class PilihController extends Controller
     }
 
     /**
-     * Proses pengiriman suara (demo, tidak menyimpan kandidat).
+     * Proses pengiriman suara melalui PemungutanSuaraService.
      */
     public function store(Request $request)
     {
@@ -46,24 +52,15 @@ class PilihController extends Controller
             return back()->withErrors(['vote' => 'Akun admin tidak dapat memberikan suara. Halaman ini hanya untuk pratinjau.']);
         }
 
-        $voterId = self::PEMILIH_DEMO_ID; // TODO: Auth::id() ketika autentikasi dipakai
-        $election = $this->pengaturanRepo->semua();
-
-        // Pastikan pemilihan sedang berlangsung
-        if (($election['status_pemilihan'] ?? '') !== 'berlangsung') {
-            return back()->withErrors(['vote' => 'Pemilihan belum dibuka atau sudah selesai.']);
+        $voterId = $this->resolveVoterId($request);
+        if ($voterId === null) {
+            return back()->withErrors(['vote' => 'Data pemilih aktif tidak ditemukan.']);
         }
 
-        // Cek apakah sudah memilih
-        if (Cache::has("sudah_memilih.$voterId")) {
-            return back()->withErrors(['vote' => 'Anda sudah memilih sebelumnya.']);
-        }
-
-        // Validasi ID kandidat
         $validated = $request->validate([
             'candidate_id' => 'required|integer',
         ]);
-        $candidateId = $validated['candidate_id'];
+        $candidateId = (int) $validated['candidate_id'];
 
         $candidates = $this->kandidatRepo->aktif();
         $candidate  = collect($candidates)->firstWhere('id', $candidateId);
@@ -71,12 +68,30 @@ class PilihController extends Controller
             return back()->withErrors(['vote' => 'Kandidat yang dipilih tidak valid.']);
         }
 
-        // Simpan flag di cache (demo)
-        Cache::put("sudah_memilih.$voterId", true, now()->addYears(10));
+        try {
+            $this->pemungutanSuaraService->kirimSuara($voterId, $candidateId);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['vote' => $exception->getMessage()]);
+        }
 
         // Simpan kandidat terpilih di flash session untuk modal satu kali pakai.
         Session::flash('pilihan', $candidate);
 
         return redirect()->route('pilih.index')->with('status', 'suara_terkirim');
+    }
+
+    private function resolveVoterId(Request $request): int|string|null
+    {
+        if ($request->user()?->isPemilih()) {
+            return $request->user()->id;
+        }
+
+        $demoPemilih = User::query()
+            ->where('role', 'pemilih')
+            ->where('status_aktif', true)
+            ->orderBy('id')
+            ->value('id');
+
+        return $demoPemilih ?? self::PEMILIH_DEMO_ID;
     }
 }

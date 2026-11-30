@@ -7,6 +7,7 @@ use App\Repositories\KandidatRepository;
 use App\Repositories\PemilihRepository;
 use App\Repositories\PengaturanRepository;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class PemungutanSuaraService
@@ -54,12 +55,14 @@ class PemungutanSuaraService
                 throw new RuntimeException('Anda sudah menggunakan hak pilih sebelumnya.');
             }
 
-            if (! $this->pemilihRepository->tandaiSudahMemilih($pemilihId)) {
-                throw new RuntimeException('Gagal memperbarui status partisipasi pemilih.');
-            }
+            DB::transaction(function () use ($pemilihId, $kandidat): void {
+                if (! $this->pemilihRepository->tandaiSudahMemilih($pemilihId)) {
+                    throw new RuntimeException('Gagal memperbarui status partisipasi pemilih.');
+                }
 
-            // Penambahan suara dipanggil tanpa menyertakan identitas pemilih.
-            $this->hasilSuaraRepository->tambahSuara($kandidat['id']);
+                // Penambahan suara dipanggil tanpa menyertakan identitas pemilih.
+                $this->hasilSuaraRepository->tambahSuara($kandidat['id']);
+            });
         } finally {
             $lock->release();
         }

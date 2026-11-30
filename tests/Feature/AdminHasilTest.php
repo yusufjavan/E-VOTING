@@ -6,10 +6,20 @@ use App\Http\Controllers\Admin\HasilController;
 use App\Models\User;
 use App\Repositories\HasilSuaraRepository;
 use App\Services\LaporanHasilService;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminHasilTest extends TestCase
 {
+  use RefreshDatabase;
+
+  protected function setUp(): void
+  {
+    parent::setUp();
+
+    $this->seed(DatabaseSeeder::class);
+  }
   private function admin(): User
   {
     return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);
@@ -32,8 +42,8 @@ class AdminHasilTest extends TestCase
       ->assertSee('Hasil Pemungutan Suara')
       ->assertSee('Perolehan suara kandidat')
       ->assertSee('Peringkat sementara')
-      ->assertSee('Muhammad Ilham')
-      ->assertSee('Ahmad Zaki')
+      ->assertSee('Ahmad Fauzi')
+      ->assertSee('Nur Aisyah')
       ->assertSee('Pratinjau laporan');
   }
 

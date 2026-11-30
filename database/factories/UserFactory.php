@@ -25,13 +25,18 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'nim' => fake()->unique()->numerify('#########'),
             'nia_pbsb' => fake()->unique()->numerify('##########'),
+            'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'angkatan' => (string) fake()->numberBetween(2022, 2025),
+            'asal_instansi' => 'Universitas Gadjah Mada',
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => 'pemilih',
+            'status_aktif' => true,
             'sudah_memilih' => false,
+            'waktu_memilih' => null,
             'remember_token' => Str::random(10),
         ];
     }

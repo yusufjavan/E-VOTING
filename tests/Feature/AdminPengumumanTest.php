@@ -5,15 +5,19 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Repositories\PengaturanRepository;
 use App\Repositories\PengumumanRepository;
+use Database\Seeders\PengumumanSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminPengumumanTest extends TestCase
 {
+  use RefreshDatabase;
   protected function setUp(): void
   {
     parent::setUp();
 
     $this->withoutVite();
+    $this->seed(PengumumanSeeder::class);
   }
 
   private function admin(): User
@@ -57,7 +61,7 @@ class AdminPengumumanTest extends TestCase
       ->assertOk()
       ->assertSee('Pengumuman terbaru')
       ->assertSee('Banner informasi')
-      ->assertSee('Pemungutan Suara Resmi Dibuka');
+      ->assertSee('Informasi Jadwal Pemilihan Ketua CSSMoRA');
 
     $this->actingAs($this->admin())->get('/admin/pengumuman?tab=footer')
       ->assertOk()
@@ -104,8 +108,8 @@ class AdminPengumumanTest extends TestCase
   {
     $admin = $this->actingAs($this->admin());
 
-    // Bawaan sudah 2 aktif; tambah sampai batas maksimal (5).
-    foreach (range(1, 3) as $n) {
+    // Bawaan sudah 3 aktif; tambah 2 lagi sampai batas maksimal (5).
+    foreach (range(1, 2) as $n) {
       $admin->post('/admin/pengumuman', $this->formInformasi(['judul' => "Info $n"]))->assertSessionHasNoErrors();
     }
 

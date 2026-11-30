@@ -5,20 +5,25 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Repositories\HasilSuaraRepository;
 use App\Repositories\PemilihRepository;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class KonsistensiDataTest extends TestCase
 {
+  use RefreshDatabase;
+
   protected function setUp(): void
   {
     parent::setUp();
 
     $this->withoutVite();
+    $this->seed(DatabaseSeeder::class);
   }
 
   private function admin(): User
   {
-    return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);
+    return User::query()->where('role', 'admin')->firstOrFail();
   }
 
   public function test_data_bawaan_partisipasi_sama_dengan_suara_masuk(): void
@@ -52,24 +57,26 @@ class KonsistensiDataTest extends TestCase
 
   public function test_pemilih_yang_sudah_memilih_tidak_dapat_dihapus(): void
   {
-    // Pemilih id 2 pada data bawaan berstatus sudah memilih.
-    $this->actingAs($this->admin())->delete('/admin/pemilih/2')->assertSessionHas('error');
+    $pemilih = User::query()->where('role', 'pemilih')->where('sudah_memilih', true)->firstOrFail();
 
-    $this->assertNotNull(app(PemilihRepository::class)->cariById(2));
+    $this->actingAs($this->admin())->delete("/admin/pemilih/{$pemilih->id}")->assertSessionHas('error');
+
+    $this->assertNotNull(app(PemilihRepository::class)->cariById($pemilih->id));
   }
 
   public function test_edit_pemilih_nonaktif_tidak_mengaktifkannya_kembali(): void
   {
-    // Pemilih id 5 pada data bawaan berstatus nonaktif.
-    $this->actingAs($this->admin())->put('/admin/pemilih/5', [
-      'nim' => '202501005',
-      'nia_pbsb' => '2025000105',
-      'nama' => 'Hana Pertiwi',
-      'email' => 'hana.pertiwi@cssmora.test',
-      'angkatan' => '2025',
-      'asal_instansi' => 'Universitas Mataram',
+    $pemilih = User::query()->where('role', 'pemilih')->where('status_aktif', false)->firstOrFail();
+
+    $this->actingAs($this->admin())->put("/admin/pemilih/{$pemilih->id}", [
+      'nim' => $pemilih->nim,
+      'nia_pbsb' => $pemilih->nia_pbsb,
+      'nama' => $pemilih->name,
+      'email' => $pemilih->email,
+      'angkatan' => $pemilih->angkatan,
+      'asal_instansi' => $pemilih->asal_instansi,
     ])->assertSessionHas('status');
 
-    $this->assertFalse((bool) app(PemilihRepository::class)->cariById(5)['status_aktif']);
+    $this->assertFalse((bool) app(PemilihRepository::class)->cariById($pemilih->id)['status_aktif']);
   }
 }

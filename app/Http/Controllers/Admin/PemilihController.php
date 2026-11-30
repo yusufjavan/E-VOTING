@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PemilihController extends Controller
@@ -82,10 +83,10 @@ class PemilihController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nim' => ['required', 'string', 'max:32'],
-            'nia_pbsb' => ['required', 'string', 'max:32'],
+            'nim' => ['required', 'string', 'max:32', Rule::unique('users', 'nim')],
+            'nia_pbsb' => ['required', 'string', 'max:32', Rule::unique('users', 'nia_pbsb')],
             'nama' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
             'angkatan' => ['required', 'string', 'max:10'],
             'asal_instansi' => ['required', 'string', 'max:150'],
             'status_aktif' => ['nullable', 'boolean'],
@@ -111,10 +112,10 @@ class PemilihController extends Controller
     public function update(Request $request, int|string $id): RedirectResponse
     {
         $validated = $request->validate([
-            'nim' => ['required', 'string', 'max:32'],
-            'nia_pbsb' => ['required', 'string', 'max:32'],
+            'nim' => ['required', 'string', 'max:32', Rule::unique('users', 'nim')->ignore($id)],
+            'nia_pbsb' => ['required', 'string', 'max:32', Rule::unique('users', 'nia_pbsb')->ignore($id)],
             'nama' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($id)],
             'angkatan' => ['required', 'string', 'max:10'],
             'asal_instansi' => ['required', 'string', 'max:150'],
             'status_aktif' => ['nullable', 'boolean'],

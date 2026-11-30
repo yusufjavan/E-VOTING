@@ -3,10 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\UserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminPemilihTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(UserSeeder::class);
+    }
     public function test_non_admin_cannot_access_manajemen_pemilih(): void
     {
         $pemilih = User::factory()->make([
@@ -33,7 +43,7 @@ class AdminPemilihTest extends TestCase
         $response->assertSee('Regional 1 - Jakarta, Banten, dan Jawa Barat');
         $response->assertSee('Regional 3 - Jawa Timur');
         $response->assertSee('Regional Istimewa - Sumatera Selatan dan Nusa Tenggara Barat');
-        $response->assertSee('Nadia Kusuma Putri');
+        $response->assertSee('Ahmad Fauzi');
         $response->assertDontSee('Status akun');
     }
 
@@ -44,15 +54,15 @@ class AdminPemilihTest extends TestCase
             'role' => 'admin',
         ]);
 
-        // Regional 3 - Jawa Timur: ITS (Nadia Kusuma Putri) & UNAIR (Rizky Maulana)
+        // Regional 3 - Jawa Timur: ITS (Ahmad Fauzi) & UNAIR (Lestari Dewi)
         $response = $this->actingAs($admin)->get('/admin/pemilih?region=regional-3');
 
         $response->assertOk();
-        $response->assertSee('Nadia Kusuma Putri');
-        $response->assertSee('Rizky Maulana');
-        $response->assertDontSee('Bagas Ramadhan'); // UGM (Regional 2)
-        $response->assertDontSee('Dimas Saputra'); // UINAM (Regional 4)
-        $response->assertDontSee('Hana Pertiwi');  // UNRAM (Regional Istimewa)
+        $response->assertSee('Ahmad Fauzi');
+        $response->assertSee('Lestari Dewi');
+        $response->assertDontSee('Siti Nurhaliza'); // UGM (Regional 2)
+        $response->assertDontSee('Nur Aisyah');     // UINAM (Regional 4)
+        $response->assertDontSee('Bagas Ramadhan'); // UNRAM (Regional Istimewa)
     }
 
     public function test_filter_status_memilih_and_search_work(): void
@@ -64,13 +74,13 @@ class AdminPemilihTest extends TestCase
 
         $responseMemilih = $this->actingAs($admin)->get('/admin/pemilih?status_memilih=sudah');
         $responseMemilih->assertOk();
-        $responseMemilih->assertSee('Bagas Ramadhan');
-        $responseMemilih->assertDontSee('Nadia Kusuma Putri');
+        $responseMemilih->assertSee('Siti Nurhaliza');
+        $responseMemilih->assertDontSee('Ahmad Fauzi');
 
-        $responseSearch = $this->actingAs($admin)->get('/admin/pemilih?q=Nadia');
+        $responseSearch = $this->actingAs($admin)->get('/admin/pemilih?q=Fauzi');
         $responseSearch->assertOk();
-        $responseSearch->assertSee('Nadia Kusuma Putri');
-        $responseSearch->assertDontSee('Bagas Ramadhan');
+        $responseSearch->assertSee('Ahmad Fauzi');
+        $responseSearch->assertDontSee('Siti Nurhaliza');
     }
 
     public function test_admin_can_export_filtered_voters_csv(): void
@@ -85,8 +95,8 @@ class AdminPemilihTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $content = $response->streamedContent();
-        $this->assertStringContainsString('Hana Pertiwi', $content);
-        $this->assertStringContainsString('Fikri Ramadhan', $content);
-        $this->assertStringNotContainsString('Nadia Kusuma Putri', $content);
+        $this->assertStringContainsString('Bagas Ramadhan', $content);
+        $this->assertStringContainsString('Rendi Kurniawan', $content);
+        $this->assertStringNotContainsString('Ahmad Fauzi', $content);
     }
 }

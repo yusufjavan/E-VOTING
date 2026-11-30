@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use App\Repositories\Dummy\DummyHasilSuaraRepository;
-use App\Repositories\Dummy\DummyKandidatRepository;
-use App\Repositories\Dummy\DummyPemilihRepository;
-use App\Repositories\Dummy\DummyPengaturanRepository;
-use App\Repositories\Dummy\DummyPengumumanRepository;
+use App\Repositories\Eloquent\EloquentHasilSuaraRepository;
+use App\Repositories\Eloquent\EloquentKandidatRepository;
+use App\Repositories\Eloquent\EloquentPemilihRepository;
+use App\Repositories\Eloquent\EloquentPengaturanRepository;
+use App\Repositories\Eloquent\EloquentPengumumanRepository;
 use App\Repositories\HasilSuaraRepository;
 use App\Repositories\KandidatRepository;
 use App\Repositories\PemilihRepository;
@@ -22,11 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(KandidatRepository::class, DummyKandidatRepository::class);
-        $this->app->bind(PemilihRepository::class, DummyPemilihRepository::class);
-        $this->app->bind(PengaturanRepository::class, DummyPengaturanRepository::class);
-        $this->app->bind(PengumumanRepository::class, DummyPengumumanRepository::class);
-        $this->app->bind(HasilSuaraRepository::class, DummyHasilSuaraRepository::class);
+        $this->app->bind(KandidatRepository::class, EloquentKandidatRepository::class);
+        $this->app->bind(PemilihRepository::class, EloquentPemilihRepository::class);
+        $this->app->bind(PengaturanRepository::class, EloquentPengaturanRepository::class);
+        $this->app->bind(PengumumanRepository::class, EloquentPengumumanRepository::class);
+        $this->app->bind(HasilSuaraRepository::class, EloquentHasilSuaraRepository::class);
     }
 
     /**

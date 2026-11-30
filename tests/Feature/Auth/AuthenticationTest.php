@@ -62,21 +62,21 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_admin_accounts_cannot_authenticate(): void
+    public function test_admin_accounts_can_authenticate_and_redirect_to_admin_dashboard(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->post('/login', [
             'identifier' => $admin->nia_pbsb,
             'password' => 'password',
-        ])->assertSessionHasErrors('identifier');
+        ])->assertRedirect(route('admin.dashboard'));
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($admin);
     }
 
-    public function test_admin_dashboard_is_no_longer_available(): void
+    public function test_admin_route_requires_authentication(): void
     {
-        $this->get('/admin')->assertNotFound();
+        $this->get('/admin')->assertRedirect(route('login'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

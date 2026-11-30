@@ -6,11 +6,20 @@ use App\Models\User;
 use App\Repositories\KandidatRepository;
 use App\Repositories\PengaturanRepository;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
+use Database\Seeders\KandidatSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PilihAdminTest extends TestCase
 {
+  use RefreshDatabase;
+
+  protected function setUp(): void
+  {
+    parent::setUp();
+
+    $this->seed(KandidatSeeder::class);
+  }
   private function admin(): User
   {
     return User::factory()->make(['id' => 1, 'name' => 'Ahmad Fauzan', 'role' => 'admin']);
@@ -18,7 +27,7 @@ class PilihAdminTest extends TestCase
 
   private function pemilih(): User
   {
-    return User::factory()->make(['id' => 2, 'role' => 'pemilih']);
+    return User::factory()->create(['role' => 'pemilih', 'status_aktif' => true]);
   }
 
   private function mulaiPemilihan(): void
@@ -72,25 +81,27 @@ class PilihAdminTest extends TestCase
   public function test_admin_tidak_bisa_mengirim_suara(): void
   {
     $this->mulaiPemilihan();
+    $admin = $this->admin();
 
-    $this->actingAs($this->admin())
+    $this->actingAs($admin)
       ->from('/pilih')
       ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
       ->assertRedirect('/pilih')
       ->assertSessionHasErrors('vote');
 
-    $this->assertFalse(Cache::has('sudah_memilih.1'));
+    $this->assertFalse((bool) $admin->sudah_memilih);
   }
 
   public function test_pemilih_biasa_tetap_bisa_mengirim_suara(): void
   {
     $this->mulaiPemilihan();
+    $pemilih = $this->pemilih();
 
-    $this->actingAs($this->pemilih())
+    $this->actingAs($pemilih)
       ->post('/pilih', ['candidate_id' => $this->idKandidatPertama()])
       ->assertRedirect(route('pilih.index'))
       ->assertSessionHas('status', 'suara_terkirim');
 
-    $this->assertTrue(Cache::has('sudah_memilih.1'));
+    $this->assertTrue((bool) $pemilih->fresh()->sudah_memilih);
   }
 }
