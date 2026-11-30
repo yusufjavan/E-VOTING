@@ -11,7 +11,8 @@ COPY package.json package-lock.json* ./
 RUN npm install
 
 COPY resources ./resources
-COPY vite.config.js ./
+# Sertakan konfigurasi Tailwind & PostCSS, kalau tidak CSS yang dihasilkan kosong.
+COPY vite.config.js tailwind.config.js postcss.config.js ./
 COPY public ./public
 RUN npm run build
 
