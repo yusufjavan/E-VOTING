@@ -59,6 +59,7 @@ COPY --from=assets /app/public/build ./public/build
 
 # Konfigurasi runtime
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/www.conf /usr/local/etc/php-fpm.d/www.conf
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
