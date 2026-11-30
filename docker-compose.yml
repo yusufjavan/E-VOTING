@@ -3,7 +3,8 @@ services:
     build:
       context: .
       target: runtime
-    image: cssmora-evoting:latest
+    # Di VPS, APP_IMAGE menunjuk ke image GHCR (di-pull, bukan di-build).
+    image: ${APP_IMAGE:-cssmora-evoting:latest}
     restart: unless-stopped
     env_file:
       - .env.docker

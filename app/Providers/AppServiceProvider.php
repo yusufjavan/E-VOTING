@@ -35,8 +35,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // PRD §8: HTTPS wajib di seluruh halaman saat produksi.
-        if ($this->app->environment('production')) {
+        // PRD §8: HTTPS wajib di seluruh halaman saat produksi. Dapat dimatikan
+        // sementara (FORCE_HTTPS=false) untuk deploy awal tanpa TLS; WAJIB
+        // dihidupkan lagi sebelum pemungutan suara nyata.
+        if ($this->app->environment('production') && filter_var(env('FORCE_HTTPS', true), FILTER_VALIDATE_BOOL)) {
             URL::forceScheme('https');
         }
 
