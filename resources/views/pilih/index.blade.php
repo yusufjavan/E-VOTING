@@ -325,7 +325,7 @@
     @endif
 
     {{-- JS for radio button visual feedback --}}
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         document.addEventListener('DOMContentLoaded', function() {
             const radios = document.querySelectorAll('input[name="candidate_id"]');
             radios.forEach(radio => {
