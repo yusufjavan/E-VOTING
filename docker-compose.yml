@@ -11,9 +11,11 @@ services:
       db:
         condition: service_healthy
     ports:
-      # Host ${APP_PORT:-8080} -> container 80. Letakkan reverse proxy
-      # (nginx/Caddy/Traefik) dengan TLS di depan port ini untuk HTTPS (PRD §8).
-      - "${APP_PORT:-8080}:80"
+      # Bind ke 127.0.0.1 secara default → port HANYA terjangkau reverse proxy
+      # di host yang sama (tempat TLS diterminasi, PRD §8). Ini mencegah akses
+      # langsung dari internet yang akan memungkinkan pemalsuan X-Forwarded-*.
+      # Jika LB berada di host lain, set APP_BIND=0.0.0.0 dan batasi via firewall.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80"
     volumes:
       # Simpan foto kandidat & file yang diunggah agar tahan restart.
       - app_storage:/var/www/html/storage/app
