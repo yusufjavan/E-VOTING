@@ -1,0 +1,16 @@
+[mysqld]
+# Tuning MySQL untuk VPS 2 vCPU / 8 GB (berbagi dengan app).
+# Buffer pool menampung indeks/baris panas (users ~2.5k, suara ~5k) di RAM.
+innodb_buffer_pool_size = 2G
+innodb_log_file_size    = 256M
+innodb_flush_method     = O_DIRECT
+
+# Durabilitas penuh untuk suara: setiap commit di-flush ke disk (JANGAN diturunkan).
+innodb_flush_log_at_trx_commit = 1
+
+# Cukup untuk pool PHP-FPM (max_children 24) + cadangan admin/koneksi lain.
+max_connections = 100
+
+# NVMe cepat → naikkan konkurensi I/O internal InnoDB.
+innodb_io_capacity     = 2000
+innodb_io_capacity_max = 4000
