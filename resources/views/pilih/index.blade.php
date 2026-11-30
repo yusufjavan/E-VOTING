@@ -153,6 +153,8 @@
                         <div class="absolute right-4 top-4">
                             <input type="radio" name="candidate_id" id="candidate-{{ $cId }}"
                                 value="{{ $cId }}" class="sr-only peer"
+                                data-nama="{{ $candidate['nama'] }}"
+                                data-nomor="{{ str_pad($candidate['nomor_urut'], 2, '0', STR_PAD_LEFT) }}"
                                 {{ $tidakBisaMemilih ? 'disabled' : '' }}>
                             <div
                                 class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-slate-300 peer-checked:border-blue-500 peer-checked:bg-blue-500 transition">
@@ -281,7 +283,7 @@
                             Suara terkirim &rarr;
                         </span>
                     @else
-                        <button type="submit"
+                        <button type="button" id="btn-kirim"
                             class="inline-flex items-center rounded-full bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow hover:bg-blue-700 transition">
                             Kirim Suara &rarr;
                         </button>
@@ -290,6 +292,45 @@
             </div>
         </section>
     </form>
+
+    {{-- Confirmation Modal (tampil sebelum suara dikirim) --}}
+    @if (! $isAdmin && ! $hasVoted)
+        <div id="confirm-modal"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div class="mx-4 w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
+                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
+                    <svg class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                        stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+
+                <h3 class="mt-4 text-xl font-bold text-slate-900">Konfirmasi pilihan Anda</h3>
+                <p class="mt-2 text-sm text-slate-500">Anda akan memberikan suara untuk:</p>
+
+                <div class="mt-4 rounded-xl bg-yellow-50 border border-yellow-200 px-4 py-3">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kandidat Nomor
+                        <span id="confirm-nomor"></span></p>
+                    <p class="mt-1 text-lg font-bold text-blue-800" id="confirm-nama"></p>
+                </div>
+
+                <p class="mt-4 text-xs text-slate-500">Pilihan bersifat <strong>final</strong> dan tidak dapat diubah
+                    setelah dikirim.</p>
+
+                <div class="mt-6 flex gap-3">
+                    <button type="button" id="btn-batal"
+                        class="w-1/2 rounded-xl border border-slate-300 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="button" id="btn-konfirmasi"
+                        class="w-1/2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white hover:bg-blue-700 transition">
+                        Ya, Kirim Suara
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Success Modal --}}
     @if (session('pilihan'))
@@ -324,8 +365,8 @@
         </div>
     @endif
 
-    {{-- JS for radio button visual feedback --}}
-    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
+    {{-- JS: sorotan pilihan + konfirmasi sebelum kirim --}}
+    <script>
         document.addEventListener('DOMContentLoaded', function() {
             const radios = document.querySelectorAll('input[name="candidate_id"]');
             radios.forEach(radio => {
@@ -349,6 +390,40 @@
                     }
                 });
             });
+
+            // Konfirmasi sebelum mengirim suara (PRD §6.3).
+            const form = document.getElementById('vote-form');
+            const btnKirim = document.getElementById('btn-kirim');
+            const modal = document.getElementById('confirm-modal');
+
+            if (btnKirim && modal && form) {
+                const tutupModal = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                };
+
+                btnKirim.addEventListener('click', function() {
+                    const terpilih = form.querySelector('input[name="candidate_id"]:checked');
+                    if (!terpilih) {
+                        alert('Silakan pilih salah satu kandidat terlebih dahulu.');
+                        return;
+                    }
+                    document.getElementById('confirm-nama').textContent = terpilih.dataset.nama || '';
+                    document.getElementById('confirm-nomor').textContent = terpilih.dataset.nomor || '';
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+
+                document.getElementById('btn-batal').addEventListener('click', tutupModal);
+
+                let mengirim = false;
+                document.getElementById('btn-konfirmasi').addEventListener('click', function() {
+                    if (mengirim) return; // cegah klik ganda
+                    mengirim = true;
+                    this.disabled = true;
+                    form.submit();
+                });
+            }
         });
     </script>
 </x-layouts.app>

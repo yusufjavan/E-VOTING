@@ -28,7 +28,7 @@ class AuthenticationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(route('login'))
-            ->assertDontSee(route('register'));
+            ->assertDontSee(url('/register'));
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

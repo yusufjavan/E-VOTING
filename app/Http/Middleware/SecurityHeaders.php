@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -14,20 +13,17 @@ class SecurityHeaders
      *
      * - X-Frame-Options / frame-ancestors: cegah clickjacking (mis. tombol
      *   "Kirim Suara" ditumpangi iframe tersembunyi).
-     * - Content-Security-Policy: lapisan anti-XSS — skrip hanya dari origin
-     *   sendiri + nonce (skrip inline suntikan diblokir). Hanya di produksi
-     *   agar hot-reload Vite saat pengembangan lokal tidak terganggu.
+     * - Content-Security-Policy: lapisan pertahanan tambahan. Skrip hanya boleh
+     *   dari origin sendiri (skrip EKSTERNAL berbahaya diblokir); object/base/form
+     *   dikunci. 'unsafe-inline'/'unsafe-eval' pada script-src diperlukan karena
+     *   UI memakai handler inline + Alpine.js — pertahanan XSS utama tetap pada
+     *   auto-escaping Blade. Hanya aktif di produksi agar hot-reload Vite (dev)
+     *   tidak terganggu.
      * - HSTS: paksa browser selalu memakai HTTPS (PRD §8).
      */
     public function handle(Request $request, Closure $next): Response
     {
         $isProduction = app()->environment('production');
-
-        // Nonce per-request; otomatis disematkan ke tag @vite dan dipakai
-        // untuk skrip inline yang sah.
-        if ($isProduction) {
-            Vite::useCspNonce();
-        }
 
         $response = $next($request);
 
@@ -40,14 +36,9 @@ class SecurityHeaders
         ];
 
         if ($isProduction) {
-            $nonce = Vite::cspNonce();
-            $scriptNonce = $nonce ? " 'nonce-{$nonce}'" : '';
-
-            // Alpine.js mengevaluasi direktif via Function() → perlu 'unsafe-eval'.
-            // Style inline (atribut style="...") → 'unsafe-inline' pada style-src.
             $headers['Content-Security-Policy'] = implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-eval'{$scriptNonce}",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data:",
                 "font-src 'self'",

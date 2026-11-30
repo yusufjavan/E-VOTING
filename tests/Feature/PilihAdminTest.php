@@ -93,6 +93,19 @@ class PilihAdminTest extends TestCase
         $this->assertFalse((bool) $admin->sudah_memilih);
     }
 
+    public function test_pemilih_melihat_tombol_kirim_dan_modal_konfirmasi(): void
+    {
+        $this->mulaiPemilihan();
+
+        $this->actingAs($this->pemilih())
+            ->get('/pilih')
+            ->assertOk()
+            ->assertSee('Kirim Suara')
+            ->assertSee('Konfirmasi pilihan Anda')
+            ->assertSee('id="btn-kirim"', false)
+            ->assertSee('id="confirm-modal"', false);
+    }
+
     public function test_pemilih_biasa_tetap_bisa_mengirim_suara(): void
     {
         $this->mulaiPemilihan();
