@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Providers;
+
+use App\Repositories\Eloquent\EloquentHasilSuaraRepository;
+use App\Repositories\Eloquent\EloquentKandidatRepository;
+use App\Repositories\Eloquent\EloquentPemilihRepository;
+use App\Repositories\Eloquent\EloquentPengaturanRepository;
+use App\Repositories\Eloquent\EloquentPengumumanRepository;
+use App\Repositories\HasilSuaraRepository;
+use App\Repositories\KandidatRepository;
+use App\Repositories\PemilihRepository;
+use App\Repositories\PengaturanRepository;
+use App\Repositories\PengumumanRepository;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(KandidatRepository::class, EloquentKandidatRepository::class);
+        $this->app->bind(PemilihRepository::class, EloquentPemilihRepository::class);
+        $this->app->bind(PengaturanRepository::class, EloquentPengaturanRepository::class);
+        $this->app->bind(PengumumanRepository::class, EloquentPengumumanRepository::class);
+        $this->app->bind(HasilSuaraRepository::class, EloquentHasilSuaraRepository::class);
+    }
+
+    public function boot(): void
+    {
+        View::composer(['components.footer', 'components.navbar'], function ($view): void {
+            $view->with('siteSettings', app(PengaturanRepository::class)->semua());
+        });
+    }
+}
