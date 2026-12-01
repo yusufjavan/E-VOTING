@@ -57,6 +57,7 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GHCR_USER: ${{ github.actor }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      GITHUB_REPO: ${{ github.repository }}
     steps:
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1
@@ -65,7 +66,7 @@ jobs:
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ vars.VPS_PORT || 22 }}
-          envs: ENV_B64,GHCR_TOKEN,GHCR_USER,DEPLOY_PATH
+          envs: ENV_B64,GHCR_TOKEN,GHCR_USER,DEPLOY_PATH,GITHUB_REPO
           script: |
             set -e
             cd "$DEPLOY_PATH"
@@ -79,10 +80,13 @@ jobs:
             printf '%s' "$ENV_B64" | base64 -d > .env.docker
             chmod 600 .env.docker
 
+            # Pastikan APP_IMAGE menunjuk ke image GHCR branch production (lowercase).
+            export APP_IMAGE="ghcr.io/$(printf '%s' "$GITHUB_REPO" | tr '[:upper:]' '[:lower:]'):production"
+
             # Login GHCR (token read-only dari workflow) lalu tarik image terbaru.
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose --env-file .env.docker pull app
-            docker compose --env-file .env.docker up -d --no-build --remove-orphans
+            docker compose --env-file .env.docker up -d --no-build --force-recreate --remove-orphans
 
             docker logout ghcr.io || true
             docker image prune -f
