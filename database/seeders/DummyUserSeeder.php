@@ -67,8 +67,36 @@ class DummyUserSeeder extends Seeder
             $this->call(KandidatSeeder::class);
         }
 
-        if (Schema::hasTable('pengaturan_pemilihan') && PengaturanPemilihan::query()->doesntExist()) {
-            $this->call(PengaturanPemilihanSeeder::class);
+        if (Schema::hasTable('pengaturan_pemilihan')) {
+            if (PengaturanPemilihan::query()->doesntExist()) {
+                $this->call(PengaturanPemilihanSeeder::class);
+            } else {
+                $firstSetting = DB::table('pengaturan_pemilihan')->orderBy('id')->first();
+                $isStaleDefault = $firstSetting
+                    && (string) ($firstSetting->mulai ?? '') === '2026-11-12 08:00:00'
+                    && (string) ($firstSetting->selesai ?? '') === '2026-11-14 17:00:00'
+                    && empty($firstSetting->pengaturan ?? null);
+
+                if ($isStaleDefault) {
+                    $mulai = now('Asia/Jakarta')->addDays(2)->setTime(8, 0, 0);
+                    $selesai = now('Asia/Jakarta')->addDays(4)->setTime(17, 0, 0);
+                    $update = [
+                        'mulai' => $mulai->format('Y-m-d H:i:s'),
+                        'selesai' => $selesai->format('Y-m-d H:i:s'),
+                        'updated_at' => $now,
+                    ];
+
+                    if (Schema::hasColumn('pengaturan_pemilihan', 'pengaturan')) {
+                        $update['pengaturan'] = json_encode([
+                            'status_pemilihan' => 'belum_dimulai',
+                            'waktu_mulai' => $mulai->format('Y-m-d H:i:s'),
+                            'waktu_selesai' => $selesai->format('Y-m-d H:i:s'),
+                        ], JSON_UNESCAPED_UNICODE);
+                    }
+
+                    DB::table('pengaturan_pemilihan')->where('id', $firstSetting->id)->update($update);
+                }
+            }
         }
 
         if (Schema::hasTable('pengumuman') && Pengumuman::query()->doesntExist()) {
