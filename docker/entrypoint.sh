@@ -25,6 +25,12 @@ until php artisan migrate --force 2>/dev/null; do
     sleep 2
 done
 
+# Buat akun dummy login & data awal jika diaktifkan (default: true, matikan via SEED_DUMMY_USERS=false).
+if [ "${SEED_DUMMY_USERS:-true}" = "true" ]; then
+    echo "[entrypoint] Menyiapkan akun dummy login..."
+    php artisan db:seed --class=DummyUserSeeder --force || true
+fi
+
 # Cache konfigurasi/route/view untuk performa produksi.
 php artisan config:cache
 php artisan route:cache

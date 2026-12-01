@@ -35,7 +35,10 @@ class UserSeeder extends Seeder
 
         $excelPath = base_path('data_dengan_password final.xlsx');
         if (! is_file($excelPath)) {
-            throw new RuntimeException("File Excel tidak ditemukan: {$excelPath}");
+            $this->command?->warn("File Excel tidak ditemukan ({$excelPath}), menjalankan DummyUserSeeder sebagai gantinya.");
+            $this->call(DummyUserSeeder::class);
+
+            return;
         }
 
         $rows = $this->readXlsxRows($excelPath);
