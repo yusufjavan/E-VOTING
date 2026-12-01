@@ -61,14 +61,16 @@ class DummyHasilSuaraRepository implements HasilSuaraRepository
 
     protected function storeKey(): string
     {
-        return 'cssmora_dummy_hasil_suara_v2';
+        return 'cssmora_dummy_hasil_suara_v1';
     }
 
     protected function defaultData(): array
     {
+        // Hanya menyimpan akumulasi suara anonim per ID kandidat.
         return [
-            '1' => 3,
-            '2' => 2,
+            '1' => 1,
+            '2' => 1,
+            '3' => 0,
         ];
     }
 }

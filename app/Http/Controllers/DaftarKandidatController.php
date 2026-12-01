@@ -5,22 +5,21 @@ namespace App\Http\Controllers;
 use App\Repositories\KandidatRepository;
 use App\Repositories\PengaturanRepository;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 
 class DaftarKandidatController extends Controller
 {
     public function __construct(
         private readonly PengaturanRepository $pengaturanRepository,
         private readonly KandidatRepository $kandidatRepository,
-    ) {}
+    ) {
+    }
 
-    public function __invoke(Request $request): View
+    public function __invoke(): View
     {
         return view('daftar-kandidat', [
             'kandidat' => $this->kandidatRepository->aktif(),
             'pengaturan' => $this->pengaturanRepository->semua(),
             'statusPemilihan' => $this->pengaturanRepository->statusPemilihan(),
-            'isAdmin' => (bool) $request->user()?->isAdmin(),
         ]);
     }
 }

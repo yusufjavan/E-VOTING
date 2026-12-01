@@ -2,8 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Models\Kandidat;
+use App\Models\Pengumuman;
+use App\Models\PengaturanPemilihan;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -19,7 +24,6 @@ class DatabaseSeeder extends Seeder
             KandidatSeeder::class,
             PengaturanPemilihanSeeder::class,
             PengumumanSeeder::class,
-            SuaraSeeder::class,
         ]);
     }
 }

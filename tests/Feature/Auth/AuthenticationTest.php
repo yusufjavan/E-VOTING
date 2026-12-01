@@ -28,7 +28,7 @@ class AuthenticationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(route('login'))
-            ->assertDontSee(url('/register'));
+            ->assertDontSee(route('register'));
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -47,36 +47,48 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('home'));
         $this->get(route('home'))
             ->assertOk()
-            ->assertSeeText('Halo, Ahmad Fauzi');
+            ->assertSeeText('Logout');
     }
 
-    public function test_users_can_authenticate_using_their_email_as_a_compatibility_identifier(): void
+    public function test_users_cannot_authenticate_using_email(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'email' => 'pemilih@example.test',
+        ]);
 
         $this->post('/login', [
-            'identifier' => $user->email,
+            'identifier' => 'pemilih@example.test',
             'password' => 'password',
-        ])->assertRedirect(route('home'));
+        ])->assertSessionHasErrors('identifier');
 
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
     }
 
-    public function test_admin_accounts_can_authenticate_and_redirect_to_admin_dashboard(): void
+    public function test_admin_accounts_authenticate_and_redirect_to_admin_dashboard(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'email' => null,
+        ]);
 
-        $this->post('/login', [
+        $response = $this->post('/login', [
             'identifier' => $admin->nia_pbsb,
             'password' => 'password',
-        ])->assertRedirect(route('admin.dashboard'));
+        ]);
 
         $this->assertAuthenticatedAs($admin);
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->get(route('admin.dashboard'))->assertOk();
     }
 
-    public function test_admin_route_requires_authentication(): void
+    public function test_pemilih_cannot_access_admin_dashboard(): void
     {
-        $this->get('/admin')->assertRedirect(route('login'));
+        $pemilih = User::factory()->create([
+            'role' => 'pemilih',
+            'email' => null,
+        ]);
+
+        $this->actingAs($pemilih)->get('/admin')->assertForbidden();
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

@@ -1,13 +1,14 @@
-<nav class="bg-primary-dark text-white">
+<nav x-data="{ open: false }" class="sticky top-0 z-50 bg-primary-dark text-white shadow-md">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex h-16 items-center justify-between">
             {{-- Logo --}}
-            <div class="flex items-center space-x-2">
-                <img src="{{ asset('logo.png') }}" alt="Logo CSSMoRA" class="h-8 w-auto object-contain">
-            </div>
+            <a href="{{ route('home') }}" aria-label="CSSMoRA E-Voting Portal" class="flex min-w-0 items-center gap-2">
+                <img src="{{ asset('images/cssmora-logo.png') }}" alt="CSSMoRA" class="h-[22px] w-auto max-w-[42vw] shrink-0 object-contain sm:h-6">
+                <span class="text-[9px] uppercase tracking-wider text-blue-300 sm:text-[10px]">E-Voting Portal</span>
+            </a>
 
             {{-- Navigation Links --}}
-            <div class="hidden md:flex items-center space-x-1">
+            <div class="hidden lg:flex items-center space-x-1">
                 <a href="{{ route('home') }}"
                    class="px-4 py-2 rounded-full text-sm font-medium transition
                           {{ request()->routeIs('home') ? 'bg-accent-lime text-primary-dark' : 'text-white hover:bg-white/10' }}">
@@ -35,13 +36,8 @@
             </div>
 
             {{-- User Menu --}}
-            <div class="hidden md:flex items-center space-x-3">
+            <div class="hidden lg:flex items-center space-x-3">
                 @auth
-                <div class="flex items-center space-x-2 rounded-full bg-white/10 px-4 py-2">
-                    <svg class="h-5 w-5 text-accent-lime" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
-                    <span class="text-sm font-medium">Halo, {{ Auth::user()->name }}</span>
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="flex items-center space-x-1 rounded-full bg-white/20 px-4 py-2 text-sm font-medium transition hover:bg-white/30">
@@ -54,19 +50,20 @@
             </div>
 
             {{-- Mobile menu button --}}
-            <div class="md:hidden">
-                <button type="button" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="text-white hover:text-accent-lime">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+            <div class="lg:hidden">
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" :aria-label="open ? 'Tutup menu navigasi' : 'Buka menu navigasi'" aria-controls="mobile-menu" class="inline-flex items-center justify-center rounded-lg p-2 text-white hover:bg-white/10 hover:text-accent-lime focus:outline-none focus:ring-2 focus:ring-accent-lime">
+                    <svg x-show="!open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+                    <svg x-show="open" x-cloak class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
         </div>
     </div>
 
     {{-- Mobile menu --}}
-    <div id="mobile-menu" class="hidden md:hidden border-t border-white/10 px-4 pb-4 pt-2 space-y-2">
-        <a href="{{ route('home') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('home') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Beranda</a>
-        <a href="{{ route('daftar-kandidat') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('daftar-kandidat') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Daftar Kandidat</a>
-        <a href="{{ route('pilih.index') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('pilih.*') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Pilih Kandidat</a>
+    <div id="mobile-menu" x-show="open" x-cloak class="border-t border-white/10 px-4 pb-4 pt-2 space-y-2 lg:hidden">
+        <a @click="open = false" href="{{ route('home') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('home') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Beranda</a>
+        <a @click="open = false" href="{{ route('daftar-kandidat') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('daftar-kandidat') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Daftar Kandidat</a>
+        <a @click="open = false" href="{{ route('pilih.index') }}" class="block rounded-lg px-3 py-2 text-sm {{ request()->routeIs('pilih.*') ? 'bg-accent-lime text-primary-dark font-semibold' : 'text-white hover:bg-white/10' }}">Pilih Kandidat</a>
         @auth
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

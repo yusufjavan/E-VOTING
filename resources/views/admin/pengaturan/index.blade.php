@@ -323,7 +323,7 @@
         </div>
 
         <p class="text-[10px] uppercase tracking-wide text-slate-400">
-            Data demo &bull; Semua perubahan kontrol dicatat dalam riwayat aktivitas.
+            Semua perubahan kontrol dicatat dalam riwayat aktivitas.
         </p>
 
         {{-- Modal: konfirmasi mulai --}}

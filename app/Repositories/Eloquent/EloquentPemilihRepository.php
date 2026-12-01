@@ -4,74 +4,74 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\User;
 use App\Repositories\PemilihRepository;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 class EloquentPemilihRepository implements PemilihRepository
 {
     public function semua(): array
     {
-        return $this->pemilihQuery()
+        return User::query()
+            ->where('role', 'pemilih')
             ->orderBy('id')
             ->get()
-            ->map(fn (User $user): array => $this->toArray($user))
+            ->map(fn (User $u): array => $this->toArray($u))
             ->all();
     }
 
     public function cariById(int|string $id): ?array
     {
-        $user = $this->pemilihQuery()->find($id);
+        $u = User::query()->where('role', 'pemilih')->find($id);
 
-        return $user ? $this->toArray($user) : null;
+        return $u ? $this->toArray($u) : null;
     }
 
     public function cariByIdentifier(string $identifier): ?array
     {
-        $user = $this->findByIdentifier($identifier);
+        $u = User::query()
+            ->where('role', 'pemilih')
+            ->where('nia_pbsb', $identifier)
+            ->first();
 
-        return $user ? $this->toArray($user) : null;
+        return $u ? $this->toArray($u) : null;
     }
 
     public function verifikasiKredensial(string $identifier, string $kodeAkses): ?array
     {
-        $user = $this->findByIdentifier($identifier);
+        $u = User::query()
+            ->where('role', 'pemilih')
+            ->where('nia_pbsb', $identifier)
+            ->first();
 
-        if (! $user || ! $user->status_aktif) {
+        if (! $u || ! Hash::check($kodeAkses, $u->password)) {
             return null;
         }
 
-        if (! Hash::check(trim($kodeAkses), $user->password)) {
-            return null;
-        }
-
-        return $this->toArray($user);
+        return $this->toArray($u);
     }
 
     public function sudahMemilih(int|string $pemilihId): bool
     {
-        return (bool) $this->pemilihQuery()
-            ->whereKey($pemilihId)
-            ->value('sudah_memilih');
+        return (bool) User::query()->where('id', $pemilihId)->value('sudah_memilih');
     }
 
     public function tandaiSudahMemilih(int|string $pemilihId): bool
     {
-        $updated = $this->pemilihQuery()
-            ->whereKey($pemilihId)
-            ->where('sudah_memilih', false)
-            ->update([
-                'sudah_memilih' => true,
-            ]);
+        $update = ['sudah_memilih' => true];
+        if (Schema::hasColumn('users', 'waktu_memilih')) {
+            $update['waktu_memilih'] = now();
+        }
 
-        return $updated > 0;
+        return User::query()
+            ->where('id', $pemilihId)
+            ->where('sudah_memilih', false)
+            ->update($update) > 0;
     }
 
     public function statistikPartisipasi(): array
     {
-        $baseQuery = $this->pemilihQuery()->where('status_aktif', true);
-        $total = (clone $baseQuery)->count();
-        $sudah = (clone $baseQuery)->where('sudah_memilih', true)->count();
+        $total = User::query()->where('role', 'pemilih')->count();
+        $sudah = User::query()->where('role', 'pemilih')->where('sudah_memilih', true)->count();
         $belum = max(0, $total - $sudah);
         $persentase = $total > 0 ? round(($sudah / $total) * 100, 1) : 0.0;
 
@@ -85,117 +85,47 @@ class EloquentPemilihRepository implements PemilihRepository
 
     public function simpan(array $data): array
     {
-        $kodeAkses = trim((string) ($data['kode_akses'] ?? ''));
-
-        $user = User::create([
-            'nim' => $data['nim'] ?? null,
+        $u = User::query()->create([
+            'name' => $data['nama'] ?? $data['name'] ?? '',
             'nia_pbsb' => $data['nia_pbsb'] ?? null,
-            'name' => (string) ($data['nama'] ?? $data['name'] ?? ''),
-            'email' => (string) ($data['email'] ?? ''),
-            'angkatan' => $data['angkatan'] ?? null,
-            'asal_instansi' => $data['asal_instansi'] ?? null,
+            'email' => null,
+            'password' => Hash::make((string) ($data['kode_akses'] ?? $data['password'] ?? 'password')),
             'role' => 'pemilih',
-            'status_aktif' => (bool) ($data['status_aktif'] ?? true),
             'sudah_memilih' => false,
-            'password' => $kodeAkses !== '' ? $kodeAkses : $this->kodeAksesAcak(),
-            'email_verified_at' => now(),
         ]);
 
-        return $this->toArray($user);
+        return $this->toArray($u);
     }
 
     public function perbarui(int|string $id, array $data): ?array
     {
-        $user = $this->pemilihQuery()->find($id);
-
-        if (! $user) {
+        $u = User::query()->where('role', 'pemilih')->find($id);
+        if (! $u) {
             return null;
         }
 
-        $payload = [];
+        $u->update($data);
 
-        foreach (['nim', 'nia_pbsb', 'email', 'angkatan', 'asal_instansi'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = $data[$field];
-            }
-        }
-
-        if (array_key_exists('nama', $data)) {
-            $payload['name'] = (string) $data['nama'];
-        } elseif (array_key_exists('name', $data)) {
-            $payload['name'] = (string) $data['name'];
-        }
-
-        if (array_key_exists('status_aktif', $data)) {
-            $payload['status_aktif'] = (bool) $data['status_aktif'];
-        }
-
-        if (isset($data['kode_akses']) && trim((string) $data['kode_akses']) !== '') {
-            $payload['password'] = trim((string) $data['kode_akses']);
-        }
-
-        $user->update($payload);
-
-        return $this->toArray($user->fresh());
+        return $this->toArray($u->fresh());
     }
 
     public function hapus(int|string $id): bool
     {
-        $user = $this->pemilihQuery()->find($id);
-
-        if (! $user) {
-            return false;
-        }
-
-        return (bool) $user->delete();
-    }
-
-    private function pemilihQuery(): Builder
-    {
-        return User::query()->where('role', 'pemilih');
-    }
-
-    /**
-     * Kode akses acak sebagai jaring pengaman bila admin tidak mengisi kode.
-     * Tidak boleh ada kredensial bersama yang dapat ditebak.
-     */
-    private function kodeAksesAcak(): string
-    {
-        return Str::upper(Str::random(12));
-    }
-
-    private function findByIdentifier(string $identifier): ?User
-    {
-        $trimmed = trim($identifier);
-
-        if ($trimmed === '') {
-            return null;
-        }
-
-        return $this->pemilihQuery()
-            ->where(function (Builder $query) use ($trimmed): void {
-                $query->where('nim', $trimmed)
-                    ->orWhere('nia_pbsb', $trimmed)
-                    ->orWhere('email', $trimmed);
-            })
-            ->first();
+        return User::query()->where('role', 'pemilih')->where('id', $id)->delete() > 0;
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function toArray(User $user): array
+    private function toArray(User $u): array
     {
         return [
-            'id' => $user->id,
-            'nim' => (string) ($user->nim ?? ''),
-            'nia_pbsb' => (string) ($user->nia_pbsb ?? ''),
-            'nama' => (string) $user->name,
-            'email' => (string) $user->email,
-            'angkatan' => (string) ($user->angkatan ?? ''),
-            'asal_instansi' => (string) ($user->asal_instansi ?? ''),
-            'status_aktif' => (bool) $user->status_aktif,
-            'sudah_memilih' => (bool) $user->sudah_memilih,
+            'id' => $u->id,
+            'nama' => $u->name,
+            'nia_pbsb' => $u->nia_pbsb,
+            'angkatan' => $u->angkatan,
+            'asal_instansi' => $u->asal_instansi ?? $u->universitas,
+            'sudah_memilih' => (bool) $u->sudah_memilih,
         ];
     }
 }

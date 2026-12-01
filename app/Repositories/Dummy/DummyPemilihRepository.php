@@ -4,7 +4,6 @@ namespace App\Repositories\Dummy;
 
 use App\Repositories\Dummy\Concerns\UsesDummyStore;
 use App\Repositories\PemilihRepository;
-use Illuminate\Support\Str;
 
 class DummyPemilihRepository implements PemilihRepository
 {
@@ -92,8 +91,9 @@ class DummyPemilihRepository implements PemilihRepository
                     return false;
                 }
 
-                // Catat status partisipasi saja; tanpa kandidat terpilih dan tanpa waktu pencoblosan.
+                // Catat status partisipasi saja; tidak ada referensi ke kandidat terpilih.
                 $items[$index]['sudah_memilih'] = true;
+                $items[$index]['waktu_memilih'] = now()->toIso8601String();
                 $this->saveStore($items);
 
                 return true;
@@ -129,16 +129,14 @@ class DummyPemilihRepository implements PemilihRepository
     public function simpan(array $data): array
     {
         $items = $this->loadStore();
-        $kodeAkses = (string) ($data['kode_akses'] ?? Str::upper(Str::random(12)));
+        $kodeAkses = (string) ($data['kode_akses'] ?? 'CSSMORA2026');
 
         $baru = [
             'id' => $this->nextId($items),
             'nim' => (string) ($data['nim'] ?? ''),
-            'nia_pbsb' => (string) ($data['nia_pbsb'] ?? ''),
             'nama' => (string) ($data['nama'] ?? ''),
             'email' => (string) ($data['email'] ?? ''),
             'angkatan' => (string) ($data['angkatan'] ?? ''),
-            'asal_instansi' => (string) ($data['asal_instansi'] ?? ''),
             'status_aktif' => (bool) ($data['status_aktif'] ?? true),
             'sudah_memilih' => false,
             'waktu_memilih' => null,
@@ -159,11 +157,9 @@ class DummyPemilihRepository implements PemilihRepository
             if ((string) $pemilih['id'] === (string) $id) {
                 $allowed = array_intersect_key($data, array_flip([
                     'nim',
-                    'nia_pbsb',
                     'nama',
                     'email',
                     'angkatan',
-                    'asal_instansi',
                     'status_aktif',
                 ]));
 
@@ -206,15 +202,14 @@ class DummyPemilihRepository implements PemilihRepository
      */
     protected function sanitize(array $pemilih): array
     {
-        // Jangan pernah membocorkan kredensial maupun waktu pencoblosan.
-        unset($pemilih['kode_akses_hash'], $pemilih['waktu_memilih']);
+        unset($pemilih['kode_akses_hash']);
 
         return $pemilih;
     }
 
     protected function storeKey(): string
     {
-        return 'cssmora_dummy_pemilih_v2';
+        return 'cssmora_dummy_pemilih_v1';
     }
 
     protected function defaultData(): array
@@ -223,11 +218,9 @@ class DummyPemilihRepository implements PemilihRepository
             [
                 'id' => 1,
                 'nim' => '202301001',
-                'nia_pbsb' => '2023000101',
                 'nama' => 'Nadia Kusuma Putri',
                 'email' => 'nadia.kusuma@cssmora.test',
                 'angkatan' => '2023',
-                'asal_instansi' => 'Institut Teknologi Sepuluh Nopember',
                 'status_aktif' => true,
                 'sudah_memilih' => false,
                 'waktu_memilih' => null,
@@ -236,11 +229,9 @@ class DummyPemilihRepository implements PemilihRepository
             [
                 'id' => 2,
                 'nim' => '202301002',
-                'nia_pbsb' => '2023000102',
                 'nama' => 'Bagas Ramadhan',
                 'email' => 'bagas.ramadhan@cssmora.test',
                 'angkatan' => '2023',
-                'asal_instansi' => 'Universitas Gadjah Mada',
                 'status_aktif' => true,
                 'sudah_memilih' => true,
                 'waktu_memilih' => '2026-11-25T09:15:00+07:00',
@@ -249,11 +240,9 @@ class DummyPemilihRepository implements PemilihRepository
             [
                 'id' => 3,
                 'nim' => '202401003',
-                'nia_pbsb' => '2024000103',
                 'nama' => 'Aisyah Zahra',
                 'email' => 'aisyah.zahra@cssmora.test',
                 'angkatan' => '2024',
-                'asal_instansi' => 'Universitas Indonesia',
                 'status_aktif' => true,
                 'sudah_memilih' => true,
                 'waktu_memilih' => '2026-11-25T10:02:00+07:00',
@@ -262,11 +251,9 @@ class DummyPemilihRepository implements PemilihRepository
             [
                 'id' => 4,
                 'nim' => '202401004',
-                'nia_pbsb' => '2024000104',
                 'nama' => 'Dimas Saputra',
                 'email' => 'dimas.saputra@cssmora.test',
                 'angkatan' => '2024',
-                'asal_instansi' => 'Universitas Islam Negeri Alauddin Makassar',
                 'status_aktif' => true,
                 'sudah_memilih' => false,
                 'waktu_memilih' => null,
@@ -275,80 +262,13 @@ class DummyPemilihRepository implements PemilihRepository
             [
                 'id' => 5,
                 'nim' => '202501005',
-                'nia_pbsb' => '2025000105',
                 'nama' => 'Hana Pertiwi',
                 'email' => 'hana.pertiwi@cssmora.test',
                 'angkatan' => '2025',
-                'asal_instansi' => 'Universitas Mataram',
                 'status_aktif' => false,
                 'sudah_memilih' => false,
                 'waktu_memilih' => null,
                 'kode_akses_hash' => hash('sha256', 'TOKEN-1005'),
-            ],
-            [
-                'id' => 6,
-                'nim' => '202301006',
-                'nia_pbsb' => '2023000106',
-                'nama' => 'Farhan Akbar',
-                'email' => 'farhan.akbar@cssmora.test',
-                'angkatan' => '2023',
-                'asal_instansi' => 'Institut Pertanian Bogor',
-                'status_aktif' => true,
-                'sudah_memilih' => true,
-                'waktu_memilih' => '2026-11-25T11:20:00+07:00',
-                'kode_akses_hash' => hash('sha256', 'TOKEN-1006'),
-            ],
-            [
-                'id' => 7,
-                'nim' => '202401007',
-                'nia_pbsb' => '2024000107',
-                'nama' => 'Siti Khadijah',
-                'email' => 'siti.khadijah@cssmora.test',
-                'angkatan' => '2024',
-                'asal_instansi' => 'Universitas Islam Negeri Sunan Kalijaga Yogyakarta',
-                'status_aktif' => true,
-                'sudah_memilih' => false,
-                'waktu_memilih' => null,
-                'kode_akses_hash' => hash('sha256', 'TOKEN-1007'),
-            ],
-            [
-                'id' => 8,
-                'nim' => '202201008',
-                'nia_pbsb' => '2022000108',
-                'nama' => 'Rizky Maulana',
-                'email' => 'rizky.maulana@cssmora.test',
-                'angkatan' => '2022',
-                'asal_instansi' => 'Universitas Airlangga',
-                'status_aktif' => true,
-                'sudah_memilih' => true,
-                'waktu_memilih' => '2026-11-25T13:45:00+07:00',
-                'kode_akses_hash' => hash('sha256', 'TOKEN-1008'),
-            ],
-            [
-                'id' => 9,
-                'nim' => '202301009',
-                'nia_pbsb' => '2023000109',
-                'nama' => 'Fikri Ramadhan',
-                'email' => 'fikri.ramadhan@cssmora.test',
-                'angkatan' => '2023',
-                'asal_instansi' => 'Universitas Islam Negeri Raden Fatah Palembang',
-                'status_aktif' => true,
-                'sudah_memilih' => true,
-                'waktu_memilih' => '2026-11-25T14:10:00+07:00',
-                'kode_akses_hash' => hash('sha256', 'TOKEN-1009'),
-            ],
-            [
-                'id' => 10,
-                'nim' => '202501010',
-                'nia_pbsb' => '2025000110',
-                'nama' => 'Zahra Amalia',
-                'email' => 'zahra.amalia@cssmora.test',
-                'angkatan' => '2025',
-                'asal_instansi' => 'Universitas Islam Negeri Syarif Hidayatullah Jakarta',
-                'status_aktif' => false,
-                'sudah_memilih' => false,
-                'waktu_memilih' => null,
-                'kode_akses_hash' => hash('sha256', 'TOKEN-1010'),
             ],
         ];
     }

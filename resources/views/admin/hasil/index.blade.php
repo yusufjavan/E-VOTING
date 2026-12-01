@@ -102,11 +102,11 @@
                     @forelse ($laporan['kandidat'] as $k)
                         <div class="flex items-center gap-4 rounded-xl border border-slate-100 p-3"
                             style="background: #F8FAFC;">
-                            <div class="overflow-hidden rounded-md bg-slate-100"
-                                style="width: 80px; height: 56px; flex: none;">
+                            <div class="overflow-hidden rounded-md border border-slate-200/70 bg-slate-50"
+                                style="width: 54px; height: 72px; flex: none;">
                                 @if (!empty($k['foto_url']))
                                     <img src="{{ $k['foto_url'] }}" alt="Foto {{ $k['nama'] }}"
-                                        class="h-full w-full object-cover">
+                                        class="h-full w-full object-contain">
                                 @else
                                     <div
                                         class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100 text-sm font-bold text-blue-400">

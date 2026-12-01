@@ -2,60 +2,112 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Models\PengaturanPemilihan;
 use App\Repositories\PengaturanRepository;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class EloquentPengaturanRepository implements PengaturanRepository
 {
     public function semua(): array
     {
-        $record = $this->record();
-        $stored = is_array($record->pengaturan) ? $record->pengaturan : [];
+        $row = $this->firstRow();
+        $extra = [];
 
-        $semua = array_merge($this->defaultData(), $stored, [
-            'nama_pemilihan' => (string) ($record->nama ?: ($stored['nama_pemilihan'] ?? $this->defaultData()['nama_pemilihan'])),
-            'periode_pemilihan' => (string) ($record->periode ?: ($stored['periode_pemilihan'] ?? $this->defaultData()['periode_pemilihan'])),
-            'waktu_mulai' => $record->mulai?->format('Y-m-d H:i:s') ?? ($stored['waktu_mulai'] ?? $this->defaultData()['waktu_mulai']),
-            'waktu_selesai' => $record->selesai?->format('Y-m-d H:i:s') ?? ($stored['waktu_selesai'] ?? $this->defaultData()['waktu_selesai']),
-        ]);
+        if ($row && isset($row->pengaturan)) {
+            $decoded = is_string($row->pengaturan)
+                ? json_decode($row->pengaturan, true)
+                : (array) $row->pengaturan;
+            if (is_array($decoded)) {
+                $extra = $decoded;
+            }
+        }
 
-        $semua['status_pemilihan'] = $this->hitungStatusEfektif($semua);
+        $defaults = $this->defaults();
 
-        return $semua;
+        if ($row) {
+            $defaults['nama_pemilihan'] = (string) ($row->nama ?? $defaults['nama_pemilihan']);
+            $defaults['periode_pemilihan'] = (string) ($row->periode ?? $defaults['periode_pemilihan']);
+            if (! empty($row->mulai)) {
+                $defaults['waktu_mulai'] = (string) $row->mulai;
+            }
+            if (! empty($row->selesai)) {
+                $defaults['waktu_selesai'] = (string) $row->selesai;
+            }
+        }
+
+        return array_merge($defaults, $extra);
     }
 
     public function ambil(string $kunci, mixed $default = null): mixed
     {
-        return $this->semua()[$kunci] ?? $default;
+        $semua = $this->semua();
+
+        return $semua[$kunci] ?? $default;
     }
 
     public function perbaruiBanyak(array $data): array
     {
-        $record = $this->record();
-        $terkini = array_merge($this->semua(), $data);
+        $row = $this->firstRow();
+        $current = $this->semua();
+        $merged = array_merge($current, $data);
 
-        $mulai = ! empty($terkini['waktu_mulai'])
-            ? Carbon::parse((string) $terkini['waktu_mulai'], 'Asia/Jakarta')
-            : $record->mulai;
-        $selesai = ! empty($terkini['waktu_selesai'])
-            ? Carbon::parse((string) $terkini['waktu_selesai'], 'Asia/Jakarta')
-            : $record->selesai;
+        $nama = (string) ($merged['nama_pemilihan'] ?? 'Pemilihan Umum CSSMoRA');
+        $periode = (string) ($merged['periode_pemilihan'] ?? '2026–2027');
 
-        $record->update([
-            'nama' => (string) ($terkini['nama_pemilihan'] ?? $record->nama),
-            'periode' => (string) ($terkini['periode_pemilihan'] ?? $record->periode),
+        $mulai = ! empty($merged['waktu_mulai'])
+            ? Carbon::parse((string) $merged['waktu_mulai'])->format('Y-m-d H:i:s')
+            : now()->format('Y-m-d H:i:s');
+        $selesai = ! empty($merged['waktu_selesai'])
+            ? Carbon::parse((string) $merged['waktu_selesai'])->format('Y-m-d H:i:s')
+            : now()->addDays(2)->format('Y-m-d H:i:s');
+
+        $payload = [
+            'nama' => $nama,
+            'periode' => $periode,
             'mulai' => $mulai,
             'selesai' => $selesai,
-            'pengaturan' => $terkini,
-        ]);
+            'updated_at' => now(),
+        ];
+
+        if (Schema::hasColumn('pengaturan_pemilihan', 'pengaturan')) {
+            $payload['pengaturan'] = json_encode($merged, JSON_UNESCAPED_UNICODE);
+        }
+
+        if ($row) {
+            DB::table('pengaturan_pemilihan')->where('id', $row->id)->update($payload);
+        } else {
+            $payload['created_at'] = now();
+            DB::table('pengaturan_pemilihan')->insert($payload);
+        }
 
         return $this->semua();
     }
 
     public function statusPemilihan(): string
     {
-        return (string) ($this->semua()['status_pemilihan'] ?? 'belum_dimulai');
+        $explicit = $this->ambil('status_pemilihan');
+        if (in_array($explicit, ['belum_dimulai', 'berlangsung', 'selesai'], true)) {
+            return $explicit;
+        }
+
+        $row = $this->firstRow();
+        if ($row && ! empty($row->mulai) && ! empty($row->selesai)) {
+            $now = Carbon::now('Asia/Jakarta');
+            $mulai = Carbon::parse($row->mulai, 'Asia/Jakarta');
+            $selesai = Carbon::parse($row->selesai, 'Asia/Jakarta');
+
+            if ($now->lt($mulai)) {
+                return 'belum_dimulai';
+            }
+            if ($now->gt($selesai)) {
+                return 'selesai';
+            }
+
+            return 'berlangsung';
+        }
+
+        return 'belum_dimulai';
     }
 
     public function apakahPemilihanDibuka(): bool
@@ -63,51 +115,25 @@ class EloquentPengaturanRepository implements PengaturanRepository
         return $this->statusPemilihan() === 'berlangsung';
     }
 
-    private function record(): PengaturanPemilihan
+    private function firstRow(): ?object
     {
-        $record = PengaturanPemilihan::query()->first();
-
-        if ($record) {
-            return $record;
+        if (! Schema::hasTable('pengaturan_pemilihan')) {
+            return null;
         }
 
-        $defaults = $this->defaultData();
-
-        return PengaturanPemilihan::create([
-            'nama' => $defaults['nama_pemilihan'],
-            'periode' => $defaults['periode_pemilihan'],
-            'mulai' => Carbon::parse($defaults['waktu_mulai'], 'Asia/Jakarta'),
-            'selesai' => Carbon::parse($defaults['waktu_selesai'], 'Asia/Jakarta'),
-            'pengaturan' => $defaults,
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function hitungStatusEfektif(array $data): string
-    {
-        $status = (string) ($data['status_pemilihan'] ?? 'belum_dimulai');
-
-        if ($status === 'berlangsung' && ! empty($data['waktu_selesai'])) {
-            $selesai = Carbon::parse((string) $data['waktu_selesai'], 'Asia/Jakarta');
-
-            if (Carbon::now('Asia/Jakarta')->gt($selesai)) {
-                return 'selesai';
-            }
-        }
-
-        return $status;
+        return DB::table('pengaturan_pemilihan')->orderBy('id')->first();
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function defaultData(): array
+    private function defaults(): array
     {
         return [
             'nama_pemilihan' => 'Pemilihan Ketua Umum CSSMoRA Periode 2026/2027',
             'nama_organisasi' => 'CSSMoRA',
+            'periode_pemilihan' => '2026–2027',
+            'deskripsi_pemilihan' => '',
             'deskripsi_hero' => 'Mari berpartisipasi dalam menentukan pemimpin terbaik untuk masa depan CSSMoRA yang lebih baik.',
             'teks_tombol' => 'Mulai Memilih',
             'judul_kandidat' => 'Daftar Kandidat',
@@ -115,12 +141,9 @@ class EloquentPengaturanRepository implements PengaturanRepository
             'judul_pengumuman' => 'Pengumuman Terbaru',
             'judul_cta' => 'Suara Anda, Masa Depan CSSMoRA',
             'deskripsi_cta' => 'Bersama kita wujudkan organisasi yang lebih baik dan berdampak.',
-            'tagline_footer' => 'Loyalitas Tanpa Batas',
             'footer_nama_situs' => 'CSSMoRA E-VOTING',
+            'tagline_footer' => 'Loyalitas Tanpa Batas',
             'footer_hak_cipta' => 'Copyright © 2026 CSSMoRA Nasional, All rights reserved.',
-            'footer_tautan_nama_1' => 'Tentang CSSMoRA',
-            'footer_tautan_nama_2' => 'Bantuan',
-            'footer_tautan_nama_3' => 'Kontak',
             'tampilkan_banner' => true,
             'link_tentang' => '',
             'link_bantuan' => '',
@@ -128,15 +151,6 @@ class EloquentPengaturanRepository implements PengaturanRepository
             'link_youtube' => '',
             'link_instagram' => '',
             'email_kontak' => '',
-            'periode_pemilihan' => '2026–2027',
-            'deskripsi_pemilihan' => 'Pemilihan kepengurusan CSSMoRA secara langsung, bebas, dan rahasia.',
-            'status_pemilihan' => 'berlangsung',
-            'waktu_mulai' => Carbon::now('Asia/Jakarta')->subDay()->setTime(8, 0)->format('Y-m-d H:i:s'),
-            'waktu_selesai' => Carbon::now('Asia/Jakarta')->addDay()->setTime(17, 0)->format('Y-m-d H:i:s'),
-            'hasil_terverifikasi' => false,
-            'diperbarui_oleh' => null,
-            'diperbarui_pada' => null,
-            'riwayat_kontrol' => [],
             'tampilkan_hasil_sementara' => false,
             'catatan_panitia' => 'Gunakan hak pilih Anda secara jujur, langsung, bebas, dan rahasia.',
         ];

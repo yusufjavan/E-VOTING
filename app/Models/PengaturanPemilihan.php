@@ -14,7 +14,6 @@ class PengaturanPemilihan extends Model
         'periode',
         'mulai',
         'selesai',
-        'pengaturan',
     ];
 
     protected function casts(): array
@@ -22,7 +21,6 @@ class PengaturanPemilihan extends Model
         return [
             'mulai' => 'datetime',
             'selesai' => 'datetime',
-            'pengaturan' => 'array',
         ];
     }
 

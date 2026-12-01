@@ -13,7 +13,6 @@
 /.vscode
 /.zed
 /auth.json
-/mysql-data
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json
@@ -26,3 +25,14 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# File sensitif, arsip, DB lokal, dan cache Python
+data_dengan_password final.xlsx
+E-VOTING.zip
+/mysql-data/
+__pycache__/
+*.pyc
+/.claude/
+/.kiro/
+AGENTS.md
+CLAUDE.md

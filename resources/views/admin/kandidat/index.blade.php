@@ -131,25 +131,7 @@
             </div>
         </section>
 
-        {{-- 2. Action --}}
-        <div class="flex flex-wrap items-center gap-3">
-            <button type="button" @click="openCreate()" @disabled($terkunci) @class([
-                'inline-flex items-center gap-2 rounded-xl bg-[#0B4CE0] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#0B4CE0]/40',
-                'hover:bg-[#083CB5]' => !$terkunci,
-                'cursor-not-allowed opacity-60' => $terkunci,
-            ])>
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                <span>Tambah kandidat</span>
-            </button>
-
-            @if ($terkunci)
-                <span class="text-[11px] text-slate-600">Terkunci selama pemilihan berlangsung</span>
-            @endif
-        </div>
-
-        {{-- 3. Stat Cards --}}
+        {{-- 2. Stat Cards --}}
         <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                 <p class="text-[13px] font-medium text-slate-600">Total Kandidat</p>
@@ -169,6 +151,24 @@
                 <p class="mt-3 text-xs text-slate-500">Belum dipublikasikan</p>
             </div>
         </section>
+
+        {{-- 3. Action --}}
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="button" @click="openCreate()" @disabled($terkunci) @class([
+                'inline-flex items-center gap-2 rounded-xl bg-[#0B4CE0] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#0B4CE0]/40',
+                'hover:bg-[#083CB5]' => !$terkunci,
+                'cursor-not-allowed opacity-60' => $terkunci,
+            ])>
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>Tambah kandidat</span>
+            </button>
+
+            @if ($terkunci)
+                <span class="text-[11px] text-slate-600">Terkunci selama pemilihan berlangsung</span>
+            @endif
+        </div>
 
         {{-- 4. Kartu Kandidat --}}
         <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -192,10 +192,10 @@
                         @endif
                     </div>
 
-                    <div class="mx-auto mt-4 aspect-[2/1] w-full max-w-[300px] overflow-hidden rounded-lg bg-slate-100">
+                    <div class="mx-auto mt-4 aspect-[3/4] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50 shadow-2xs">
                         @if (!empty($k['foto_url']))
                             <img src="{{ $k['foto_url'] }}" alt="Foto {{ $k['nama'] }}"
-                                class="h-full w-full object-cover">
+                                class="h-full w-full object-contain">
                         @else
                             <div
                                 class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
@@ -261,7 +261,7 @@
         </section>
 
         <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-            Data demo &bull; Identitas dan foto kandidat adalah ilustrasi fiktif.
+            Data kandidat terhubung ke database pemilihan.
         </p>
 
         {{-- Dialog: Detail Kandidat --}}
@@ -282,10 +282,10 @@
                         </h3>
                         <p class="mt-3 text-[11px] text-slate-500">Profil kandidat &bull; data ilustratif.</p>
 
-                        <div class="mt-4 aspect-[2/1] w-full overflow-hidden rounded-md bg-slate-100">
+                        <div class="mx-auto mt-4 aspect-[3/4] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50">
                             <template x-if="detail.foto_url">
                                 <img :src="detail.foto_url" :alt="'Foto ' + detail.nama"
-                                    class="h-full w-full object-cover">
+                                    class="h-full w-full object-contain">
                             </template>
                             <template x-if="! detail.foto_url">
                                 <div

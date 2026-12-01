@@ -3,242 +3,120 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\HasilSuaraRepository;
 use App\Repositories\KandidatRepository;
 use App\Repositories\PengaturanRepository;
-use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class KandidatController extends Controller
 {
     public function __construct(
-        private readonly KandidatRepository $kandidatRepository,
-        private readonly PengaturanRepository $pengaturanRepository,
-        private readonly HasilSuaraRepository $hasilSuaraRepository,
-    ) {}
+        private readonly KandidatRepository $kandidatRepo,
+        private readonly PengaturanRepository $pengaturanRepo,
+    ) {
+    }
 
     public function index(): View
     {
-        $kandidat = $this->kandidatRepository->semua();
+        $kandidat = $this->kandidatRepo->semua();
+        $terkunci = $this->pengaturanRepo->statusPemilihan() !== 'belum_dimulai';
 
-        $dipublikasikan = count(array_filter(
-            $kandidat,
-            fn (array $k): bool => ($k['status'] ?? 'draft') === 'dipublikasikan'
+        $maxNomor = collect($kandidat)->max('nomor_urut') ?? 0;
+        $nomorBerikutnya = (int) $maxNomor + 1;
+
+        $dipublikasikan = collect($kandidat)->whereIn('status', ['dipublikasikan', 'aktif'])->count();
+        $statistik = [
+            'total' => count($kandidat),
+            'dipublikasikan' => $dipublikasikan,
+            'draft' => max(0, count($kandidat) - $dipublikasikan),
+        ];
+
+        return view('admin.kandidat.index', compact(
+            'kandidat',
+            'terkunci',
+            'nomorBerikutnya',
+            'statistik',
         ));
-
-        $nomorBerikutnya = $kandidat === []
-          ? 1
-          : max(array_map(fn (array $k): int => (int) $k['nomor_urut'], $kandidat)) + 1;
-
-        return view('admin.kandidat.index', [
-            'kandidat' => $kandidat,
-            'statistik' => [
-                'total' => count($kandidat),
-                'dipublikasikan' => $dipublikasikan,
-                'draft' => count($kandidat) - $dipublikasikan,
-            ],
-            'terkunci' => $this->pemilihanBerlangsung(),
-            'nomorBerikutnya' => $nomorBerikutnya,
-        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        if ($this->pemilihanBerlangsung()) {
-            return $this->tolakKarenaTerkunci();
+        if ($this->pengaturanRepo->statusPemilihan() !== 'belum_dimulai') {
+            return back()->with('error', 'Data kandidat terkunci saat pemilihan berlangsung atau selesai.');
         }
 
-        $data = $this->validasi($request, null);
+        $validated = $this->validateKandidat($request);
+        $this->kandidatRepo->simpan($this->toPayload($validated, $request));
 
-        $this->kandidatRepository->simpan($data + ($this->simpanFoto($request) ?? []));
-
-        return redirect()
-            ->route('admin.kandidat.index')
-            ->with('status', 'Kandidat berhasil ditambahkan.');
+        return redirect()->route('admin.kandidat.index')->with('status', 'Kandidat berhasil ditambahkan.');
     }
 
-    public function update(Request $request, int|string $id): RedirectResponse
+    public function update(Request $request, int $id): RedirectResponse
     {
-        if ($this->pemilihanBerlangsung()) {
-            return $this->tolakKarenaTerkunci();
+        if ($this->pengaturanRepo->statusPemilihan() !== 'belum_dimulai') {
+            return back()->with('error', 'Data kandidat terkunci saat pemilihan berlangsung atau selesai.');
         }
 
-        $kandidat = $this->kandidatRepository->cariById($id);
+        $validated = $this->validateKandidat($request);
+        $this->kandidatRepo->perbarui($id, $this->toPayload($validated, $request));
 
-        if ($kandidat === null) {
-            return redirect()
-                ->route('admin.kandidat.index')
-                ->with('error', 'Data kandidat tidak ditemukan.');
-        }
-
-        $data = $this->validasi($request, $id);
-
-        $foto = $this->simpanFoto($request);
-        if ($foto !== null) {
-            $this->hapusFoto($kandidat['foto_path'] ?? null);
-            $data += $foto;
-        }
-
-        $this->kandidatRepository->perbarui($id, $data);
-
-        return redirect()
-            ->route('admin.kandidat.index')
-            ->with('status', 'Data kandidat berhasil diperbarui.');
+        return redirect()->route('admin.kandidat.index')->with('status', 'Data kandidat berhasil diperbarui.');
     }
 
-    public function destroy(int|string $id): RedirectResponse
+    public function destroy(int $id): RedirectResponse
     {
-        if ($this->pemilihanBerlangsung()) {
-            return $this->tolakKarenaTerkunci();
+        if ($this->pengaturanRepo->statusPemilihan() !== 'belum_dimulai') {
+            return back()->with('error', 'Data kandidat terkunci saat pemilihan berlangsung atau selesai.');
         }
 
-        $kandidat = $this->kandidatRepository->cariById($id);
+        $this->kandidatRepo->hapus($id);
 
-        if ($kandidat === null) {
-            return redirect()
-                ->route('admin.kandidat.index')
-                ->with('error', 'Data kandidat tidak ditemukan.');
-        }
-
-        if ($this->hasilSuaraRepository->suaraUntukKandidat($id) > 0) {
-            return redirect()
-                ->route('admin.kandidat.index')
-                ->with('error', 'Kandidat sudah memiliki suara masuk sehingga tidak dapat dihapus. Ubah statusnya menjadi Draft jika ingin menyembunyikannya.');
-        }
-
-        $this->hapusFoto($kandidat['foto_path'] ?? null);
-        $this->kandidatRepository->hapus($id);
-
-        return redirect()
-            ->route('admin.kandidat.index')
-            ->with('status', 'Kandidat berhasil dihapus.');
-    }
-
-    /**
-     * Data kandidat terkunci selama pemungutan suara berlangsung.
-     */
-    private function pemilihanBerlangsung(): bool
-    {
-        return $this->pengaturanRepository->statusPemilihan() === 'berlangsung';
-    }
-
-    private function tolakKarenaTerkunci(): RedirectResponse
-    {
-        return redirect()
-            ->route('admin.kandidat.index')
-            ->with('error', 'Data kandidat terkunci selama pemungutan suara berlangsung.');
+        return redirect()->route('admin.kandidat.index')->with('status', 'Kandidat berhasil dihapus.');
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function validasi(Request $request, int|string|null $abaikanId): array
+    private function validateKandidat(Request $request): array
     {
-        $validated = $request->validate([
-            'nomor_urut' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:99',
-                function (string $attribute, mixed $value, Closure $fail) use ($abaikanId): void {
-                    $ada = $this->kandidatRepository->cariByNomorUrut((int) $value);
-
-                    if ($ada !== null && (string) $ada['id'] !== (string) $abaikanId) {
-                        $fail('Nomor urut sudah dipakai kandidat lain.');
-                    }
-                },
-            ],
-            'nama' => ['required', 'string', 'max:120'],
-            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'visi' => ['required', 'string', 'max:500'],
-            'misi' => $this->aturanBaris('Misi'),
-            'program_unggulan' => $this->aturanBaris('Program unggulan'),
-            'status' => ['required', 'in:dipublikasikan,draft'],
+        return $request->validate([
+            'nomor_urut' => ['required', 'integer', 'min:1'],
+            'nama' => ['required', 'string', 'max:150'],
+            'visi' => ['required', 'string'],
+            'misi' => ['required', 'string'],
+            'program_unggulan' => ['nullable', 'string'],
+            'status' => ['required', 'in:dipublikasikan,aktif,draft'],
+            'foto' => ['nullable', 'image', 'max:2048'],
         ]);
+    }
 
-        return [
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function toPayload(array $validated, Request $request): array
+    {
+        $splitLines = fn (?string $text): array => array_values(array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', (string) $text) ?: []),
+            fn (string $line): bool => $line !== ''
+        ));
+
+        $payload = [
             'nomor_urut' => (int) $validated['nomor_urut'],
             'nama' => $validated['nama'],
             'visi' => $validated['visi'],
-            'misi' => $this->barisKeArray($validated['misi']),
-            'program_unggulan' => $this->barisKeArray($validated['program_unggulan']),
+            'misi' => $splitLines($validated['misi']),
+            'program_unggulan' => $splitLines($validated['program_unggulan'] ?? ''),
             'status' => $validated['status'],
         ];
-    }
 
-    /**
-     * Aturan untuk textarea yang berisi satu butir per baris.
-     *
-     * @return array<int, mixed>
-     */
-    private function aturanBaris(string $label): array
-    {
-        return [
-            'required',
-            'string',
-            function (string $attribute, mixed $value, Closure $fail) use ($label): void {
-                $baris = $this->barisKeArray((string) $value);
-
-                if ($baris === []) {
-                    $fail($label.' wajib diisi minimal satu baris.');
-
-                    return;
-                }
-
-                if (count($baris) > 10) {
-                    $fail($label.' maksimal 10 baris.');
-                }
-
-                foreach ($baris as $teks) {
-                    if (mb_strlen($teks) > 300) {
-                        $fail('Setiap baris '.mb_strtolower($label).' maksimal 300 karakter.');
-
-                        break;
-                    }
-                }
-            },
-        ];
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function barisKeArray(?string $teks): array
-    {
-        $baris = preg_split('/\R/u', (string) $teks) ?: [];
-
-        return array_values(array_filter(
-            array_map('trim', $baris),
-            fn (string $b): bool => $b !== ''
-        ));
-    }
-
-    /**
-     * @return array{foto_url: string, foto_path: string}|null
-     */
-    private function simpanFoto(Request $request): ?array
-    {
-        $file = $request->file('foto');
-
-        if ($file === null) {
-            return null;
+        if ($request->hasFile('foto')) {
+            $path = $request->file('foto')->store('kandidat', 'public');
+            $payload['foto_path'] = $path;
+            $payload['foto_url'] = '/storage/' . ltrim($path, '/');
         }
 
-        $path = $file->store('kandidat', 'public');
-
-        return [
-            'foto_url' => asset('storage/'.$path),
-            'foto_path' => $path,
-        ];
-    }
-
-    private function hapusFoto(?string $path): void
-    {
-        if ($path !== null && $path !== '') {
-            Storage::disk('public')->delete($path);
-        }
+        return $payload;
     }
 }

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/png" href="{{ asset('logo.png') }}">
     <title>Login · {{ config('app.name', 'CSSMoRA E-Voting') }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600,700|figtree:400,500,600,700&display=swap" rel="stylesheet">
@@ -39,8 +38,8 @@
     <main class="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-8">
         <div class="grid w-full max-w-[802px] overflow-hidden rounded-[22px] bg-white shadow-[0_24px_70px_rgba(0,0,0,.32)] md:min-h-[480px] md:grid-cols-2">
             <section class="flex flex-col px-8 py-9 sm:px-[38px] sm:py-[40px]">
-                <a href="{{ route('home') }}" class="w-fit">
-                    <img src="{{ asset('logo.png') }}" alt="Logo CSSMoRA" class="h-8 w-auto object-contain">
+                <a href="{{ route('home') }}" class="text-[11px] font-bold tracking-wide text-[#164cff]">
+                    CSSMoRA / E-VOTING
                 </a>
 
                 <div class="relative top-px flex flex-1 flex-col justify-center py-8">
@@ -98,8 +97,8 @@
 
             <section class="login-panel relative hidden overflow-hidden px-[38px] py-[51px] text-white md:flex md:flex-col">
                 <div class="login-dots absolute right-3 top-3 h-28 w-28 opacity-60"></div>
-                <div class="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] text-blue-100">
-                    <img src="{{ asset('logo.png') }}" alt="Logo CSSMoRA" class="h-5 w-auto max-w-[130px] object-contain">
+                <div class="relative inline-flex w-fit items-center gap-2.5 rounded-full border border-white/20 bg-[#061a31]/85 px-3.5 py-1.5 text-[10px] text-blue-100 shadow-sm backdrop-blur-sm">
+                    <img src="{{ asset('images/cssmora-logo.png') }}" alt="CSSMoRA" class="h-4 w-auto shrink-0 object-contain">
                     <span>Portal CSSMoRA PBSB</span>
                 </div>
 

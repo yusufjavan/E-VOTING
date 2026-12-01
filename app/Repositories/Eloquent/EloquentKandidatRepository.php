@@ -4,149 +4,172 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Kandidat;
 use App\Repositories\KandidatRepository;
+use Illuminate\Support\Facades\Schema;
 
 class EloquentKandidatRepository implements KandidatRepository
 {
     public function semua(): array
     {
+        $orderCol = Schema::hasColumn('kandidat', 'nomor') ? 'nomor' : 'nomor_urut';
+
         return Kandidat::query()
-            ->orderBy('nomor')
+            ->orderBy($orderCol)
             ->get()
-            ->map(fn (Kandidat $kandidat): array => $this->toArray($kandidat))
+            ->map(fn (Kandidat $k): array => $this->toArray($k))
             ->all();
     }
 
     public function aktif(): array
     {
-        return Kandidat::query()
-            ->where('status', 'dipublikasikan')
-            ->orderBy('nomor')
-            ->get()
-            ->map(fn (Kandidat $kandidat): array => $this->toArray($kandidat))
-            ->all();
+        return array_values(array_filter(
+            $this->semua(),
+            fn (array $k): bool => (bool) ($k['aktif'] ?? false)
+        ));
     }
 
     public function cariById(int|string $id): ?array
     {
-        $kandidat = Kandidat::query()->find($id);
+        $k = Kandidat::query()->find($id);
 
-        return $kandidat ? $this->toArray($kandidat) : null;
+        return $k ? $this->toArray($k) : null;
     }
 
     public function cariByNomorUrut(int $nomorUrut): ?array
     {
-        $kandidat = Kandidat::query()->where('nomor', $nomorUrut)->first();
+        $col = Schema::hasColumn('kandidat', 'nomor') ? 'nomor' : 'nomor_urut';
+        $k = Kandidat::query()->where($col, $nomorUrut)->first();
 
-        return $kandidat ? $this->toArray($kandidat) : null;
+        return $k ? $this->toArray($k) : null;
     }
 
     public function simpan(array $data): array
     {
-        $nomor = (int) ($data['nomor_urut'] ?? $data['nomor'] ?? (Kandidat::query()->max('nomor') + 1));
-        $visi = (string) ($data['visi'] ?? $data['visi_utama'] ?? '');
-        $status = ($data['status'] ?? 'draft') === 'dipublikasikan' ? 'dipublikasikan' : 'draft';
+        $k = new Kandidat();
+        $this->fillModel($k, $data);
+        $k->save();
 
-        $kandidat = Kandidat::create([
-            'nomor' => $nomor,
-            'nama_ketua' => trim((string) ($data['nama'] ?? $data['nama_ketua'] ?? '')),
-            'nama_wakil' => $data['nama_wakil'] ?? null,
-            'foto' => $data['foto_url'] ?? $data['foto'] ?? null,
-            'foto_path' => $data['foto_path'] ?? null,
-            'tagline' => $data['tagline'] ?? '',
-            'latar_ketua' => $data['latar_ketua'] ?? '',
-            'latar_wakil' => $data['latar_wakil'] ?? '',
-            'visi_singkat' => $data['visi_singkat'] ?? $visi,
-            'visi_utama' => $visi,
-            'misi' => array_values((array) ($data['misi'] ?? [])),
-            'program_kerja' => array_values((array) ($data['program_unggulan'] ?? $data['program_kerja'] ?? [])),
-            'status' => $status,
-        ]);
-
-        return $this->toArray($kandidat);
+        return $this->toArray($k->fresh());
     }
 
     public function perbarui(int|string $id, array $data): ?array
     {
-        $kandidat = Kandidat::query()->find($id);
-
-        if (! $kandidat) {
+        $k = Kandidat::query()->find($id);
+        if (! $k) {
             return null;
         }
 
-        $payload = [];
+        $this->fillModel($k, $data);
+        $k->save();
 
-        if (array_key_exists('nomor_urut', $data) || array_key_exists('nomor', $data)) {
-            $payload['nomor'] = (int) ($data['nomor_urut'] ?? $data['nomor']);
-        }
-        if (array_key_exists('nama', $data) || array_key_exists('nama_ketua', $data)) {
-            $payload['nama_ketua'] = trim((string) ($data['nama'] ?? $data['nama_ketua']));
-        }
-        if (array_key_exists('tagline', $data)) {
-            $payload['tagline'] = (string) ($data['tagline'] ?? '');
-        }
-        if (array_key_exists('foto_url', $data) || array_key_exists('foto', $data)) {
-            $payload['foto'] = $data['foto_url'] ?? $data['foto'];
-        }
-        if (array_key_exists('foto_path', $data)) {
-            $payload['foto_path'] = $data['foto_path'];
-        }
-        if (array_key_exists('visi', $data) || array_key_exists('visi_utama', $data)) {
-            $visi = (string) ($data['visi'] ?? $data['visi_utama'] ?? '');
-            $payload['visi_utama'] = $visi;
-            $payload['visi_singkat'] = $visi;
-        }
-        if (array_key_exists('misi', $data)) {
-            $payload['misi'] = array_values((array) $data['misi']);
-        }
-        if (array_key_exists('program_unggulan', $data) || array_key_exists('program_kerja', $data)) {
-            $payload['program_kerja'] = array_values((array) ($data['program_unggulan'] ?? $data['program_kerja']));
-        }
-        if (array_key_exists('status', $data)) {
-            $payload['status'] = $data['status'] === 'dipublikasikan' ? 'dipublikasikan' : 'draft';
-        }
-
-        $kandidat->update($payload);
-
-        return $this->toArray($kandidat->fresh());
+        return $this->toArray($k->fresh());
     }
 
     public function hapus(int|string $id): bool
     {
-        $kandidat = Kandidat::query()->find($id);
-
-        if (! $kandidat) {
+        $k = Kandidat::query()->find($id);
+        if (! $k) {
             return false;
         }
 
-        return (bool) $kandidat->delete();
+        return (bool) $k->delete();
+    }
+
+    private function fillModel(Kandidat $k, array $data): void
+    {
+        $hasNomor = Schema::hasColumn('kandidat', 'nomor');
+        $hasNamaKetua = Schema::hasColumn('kandidat', 'nama_ketua');
+        $hasVisiUtama = Schema::hasColumn('kandidat', 'visi_utama');
+        $hasProgramKerja = Schema::hasColumn('kandidat', 'program_kerja');
+        $hasStatus = Schema::hasColumn('kandidat', 'status');
+        $hasFotoPath = Schema::hasColumn('kandidat', 'foto_path');
+
+        if ($hasNomor && isset($data['nomor_urut'])) {
+            $k->nomor = (int) $data['nomor_urut'];
+        } elseif (! $hasNomor && isset($data['nomor_urut'])) {
+            $k->nomor_urut = (int) $data['nomor_urut'];
+        }
+
+        if ($hasNamaKetua && isset($data['nama'])) {
+            $k->nama_ketua = (string) $data['nama'];
+            if (Schema::hasColumn('kandidat', 'nama_wakil')) {
+                $k->nama_wakil = null;
+            }
+        } elseif (! $hasNamaKetua && isset($data['nama'])) {
+            $k->nama = (string) $data['nama'];
+        }
+
+        if ($hasVisiUtama && isset($data['visi'])) {
+            $k->visi_utama = (string) $data['visi'];
+            if (Schema::hasColumn('kandidat', 'visi_singkat') && empty($k->visi_singkat)) {
+                $k->visi_singkat = mb_substr((string) $data['visi'], 0, 250);
+            }
+        } elseif (! $hasVisiUtama && isset($data['visi'])) {
+            $k->visi = (string) $data['visi'];
+        }
+
+        if (isset($data['misi'])) {
+            $k->misi = array_values((array) $data['misi']);
+        }
+
+        if ($hasProgramKerja && isset($data['program_unggulan'])) {
+            $k->program_kerja = array_values((array) $data['program_unggulan']);
+        } elseif (! $hasProgramKerja && isset($data['program_unggulan'])) {
+            $k->program_unggulan = array_values((array) $data['program_unggulan']);
+        }
+
+        if ($hasStatus && isset($data['status'])) {
+            $k->status = (string) $data['status'];
+        }
+
+        if ($hasFotoPath && isset($data['foto_path'])) {
+            $k->foto_path = (string) $data['foto_path'];
+        }
+        if (isset($data['foto_url'])) {
+            $k->foto = (string) $data['foto_url'];
+        }
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function toArray(Kandidat $kandidat): array
+    private function toArray(Kandidat $k): array
     {
-        $status = ($kandidat->status ?? 'dipublikasikan') === 'dipublikasikan' ? 'dipublikasikan' : 'draft';
+        $nomor = (int) ($k->nomor ?? $k->nomor_urut ?? 0);
+        $namaKetua = (string) ($k->nama_ketua ?? $k->nama ?? '');
+        $namaWakil = (string) ($k->nama_wakil ?? '');
+        $namaGabung = $namaWakil !== '' ? "{$namaKetua} & {$namaWakil}" : $namaKetua;
+        $status = (string) ($k->status ?? 'dipublikasikan');
+        $aktif = in_array($status, ['dipublikasikan', 'aktif'], true);
 
-        $programUnggulan = array_map(
-            fn (mixed $item): string => is_array($item)
-                ? (string) ($item['judul'] ?? '')
-                : (string) $item,
-            (array) ($kandidat->program_kerja ?? [])
-        );
+        $fotoPath = $k->foto_path ?? null;
+        $fotoUrl = $fotoPath
+            ? '/storage/' . ltrim((string) $fotoPath, '/')
+            : ($k->foto ? (string) $k->foto : null);
+
+        $program = $k->program_kerja ?? $k->program_unggulan ?? [];
+        $programList = collect((array) $program)->map(function ($item): string {
+            if (is_array($item)) {
+                return (string) ($item['judul'] ?? $item['deskripsi'] ?? json_encode($item));
+            }
+            return (string) $item;
+        })->all();
 
         return [
-            'id' => $kandidat->id,
-            'nomor_urut' => (int) $kandidat->nomor,
-            'nama' => (string) $kandidat->nama_ketua,
-            'tagline' => (string) ($kandidat->tagline ?? ''),
-            'foto_url' => $kandidat->foto,
-            'foto_path' => $kandidat->foto_path,
-            'visi' => (string) ($kandidat->visi_utama ?? $kandidat->visi_singkat ?? ''),
-            'misi' => array_values((array) ($kandidat->misi ?? [])),
-            'program_unggulan' => array_values(array_filter($programUnggulan, fn (string $v): bool => $v !== '')),
+            'id' => $k->id,
+            'nomor_urut' => $nomor,
+            'nama' => $namaGabung,
+            'nama_ketua' => $namaKetua,
+            'nama_wakil' => $namaWakil,
+            'tagline' => (string) ($k->tagline ?? ''),
+            'angkatan' => '',
+            'fakultas' => (string) ($k->latar_ketua ?? ''),
+            'foto_path' => $fotoPath,
+            'foto_url' => $fotoUrl,
+            'visi' => (string) ($k->visi_utama ?? $k->visi_singkat ?? $k->visi ?? ''),
+            'misi' => array_values((array) ($k->misi ?? [])),
+            'program_unggulan' => $programList,
             'status' => $status,
-            'aktif' => $status === 'dipublikasikan',
+            'aktif' => $aktif,
         ];
     }
 }

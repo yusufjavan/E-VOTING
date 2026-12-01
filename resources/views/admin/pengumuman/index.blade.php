@@ -33,22 +33,17 @@
                         Atur informasi tambahan di beranda dan konten footer situs.
                     </p>
                 </div>
-
-                <a href="{{ route('home') }}" target="_blank" rel="noopener"
-                    class="rounded-lg bg-white px-5 py-2.5 text-xs font-semibold text-[#0B4CE0] shadow-sm transition hover:bg-blue-50">
-                    Lihat beranda
-                </a>
             </div>
         </section>
 
         {{-- 2. Tab --}}
-        <nav class="flex flex-wrap gap-2" aria-label="Bagian informasi">
+        <nav class="flex flex-wrap items-center gap-3" aria-label="Bagian informasi">
             @foreach ([['beranda', 'Informasi beranda'], ['footer', 'Footer']] as [$kunci, $label])
                 <a href="{{ route('admin.pengumuman.index', ['tab' => $kunci]) }}"
                     @if ($tab === $kunci) aria-current="page" @endif @class([
-                        'rounded-lg px-4 py-2.5 text-xs transition',
-                        'bg-[#E9F7C8] font-semibold text-[#0B4CE0]' => $tab === $kunci,
-                        'font-medium text-slate-700 hover:bg-white' => $tab !== $kunci,
+                        'inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs transition',
+                        'border-[#8FD11F] bg-[#A3E635] font-bold text-[#071A3E] shadow-sm hover:bg-[#93D825]' => $tab === $kunci,
+                        'border-slate-300 bg-white font-semibold text-[#071A3E] shadow-2xs hover:border-[#0B4CE0]/40 hover:bg-slate-50' => $tab !== $kunci,
                     ])>
                     {{ $label }}
                 </a>

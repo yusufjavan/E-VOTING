@@ -2,92 +2,84 @@
 
 namespace App\Http\Controllers;
 
+use App\Repositories\HasilSuaraRepository;
 use App\Repositories\KandidatRepository;
 use App\Repositories\PemilihRepository;
 use App\Repositories\PengaturanRepository;
-use App\Services\PemungutanSuaraService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
-use RuntimeException;
 
 class PilihController extends Controller
 {
-    protected $kandidatRepo;
-
-    protected $pengaturanRepo;
-
     public function __construct(
-        KandidatRepository $kandidatRepo,
-        PengaturanRepository $pengaturanRepo,
+        private readonly KandidatRepository $kandidatRepo,
+        private readonly PengaturanRepository $pengaturanRepo,
         private readonly PemilihRepository $pemilihRepo,
-        private readonly PemungutanSuaraService $pemungutanSuaraService,
+        private readonly HasilSuaraRepository $hasilSuaraRepo,
     ) {
-        $this->kandidatRepo = $kandidatRepo;
-        $this->pengaturanRepo = $pengaturanRepo;
     }
 
-    /**
-     * Tampilkan halaman pilih kandidat.
-     */
     public function index(Request $request)
     {
-        $voterId = $this->resolveVoterId($request);
-        $hasVoted = $voterId !== null ? $this->pemilihRepo->sudahMemilih($voterId) : false;
-
-        $candidates = $this->kandidatRepo->aktif();
-        $election = $this->pengaturanRepo->semua();
-        $isAdmin = (bool) $request->user()?->isAdmin();
-
-        return view('pilih.index', compact('candidates', 'election', 'hasVoted', 'isAdmin'));
-    }
-
-    /**
-     * Proses pengiriman suara melalui PemungutanSuaraService.
-     */
-    public function store(Request $request)
-    {
-        // Akun admin hanya memantau tampilan pemilih; tidak boleh memberikan suara.
-        if ($request->user()?->isAdmin()) {
-            return back()->withErrors(['vote' => 'Akun admin tidak dapat memberikan suara. Halaman ini hanya untuk pratinjau.']);
+        $user = $request->user();
+        if (! $user || ! $user->isPemilih()) {
+            abort(403, 'Halaman pemungutan suara khusus untuk pemilih.');
         }
 
-        $voterId = $this->resolveVoterId($request);
-        if ($voterId === null) {
-            return back()->withErrors(['vote' => 'Data pemilih aktif tidak ditemukan.']);
+        $hasVoted = (bool) $user->sudah_memilih;
+        $candidates = $this->kandidatRepo->aktif();
+        $election = $this->pengaturanRepo->semua();
+        $election['status_pemilihan'] = $this->pengaturanRepo->statusPemilihan();
+
+        return view('pilih.index', compact('candidates', 'election', 'hasVoted'));
+    }
+
+    public function store(Request $request)
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isPemilih()) {
+            abort(403, 'Hanya pemilih yang dapat memberikan suara.');
+        }
+
+        if (! $this->pengaturanRepo->apakahPemilihanDibuka()) {
+            $pesan = $this->pengaturanRepo->statusPemilihan() === 'selesai'
+                ? 'Pemilihan sudah selesai.'
+                : 'Pemilihan belum dimulai.';
+
+            return back()->withErrors(['vote' => $pesan]);
+        }
+
+        if ($this->pemilihRepo->sudahMemilih($user->id)) {
+            return back()->withErrors(['vote' => 'Anda sudah memilih sebelumnya.']);
         }
 
         $validated = $request->validate([
-            'candidate_id' => 'required|integer',
+            'candidate_id' => ['required', 'integer'],
         ]);
         $candidateId = (int) $validated['candidate_id'];
 
-        $candidates = $this->kandidatRepo->aktif();
-        $candidate = collect($candidates)->firstWhere('id', $candidateId);
+        $candidate = collect($this->kandidatRepo->aktif())->firstWhere('id', $candidateId);
         if (! $candidate) {
             return back()->withErrors(['vote' => 'Kandidat yang dipilih tidak valid.']);
         }
 
-        try {
-            $this->pemungutanSuaraService->kirimSuara($voterId, $candidateId);
-        } catch (RuntimeException $exception) {
-            return back()->withErrors(['vote' => $exception->getMessage()]);
+        $recorded = DB::transaction(function () use ($user, $candidateId): bool {
+            if (! $this->pemilihRepo->tandaiSudahMemilih($user->id)) {
+                return false;
+            }
+
+            $this->hasilSuaraRepo->tambahSuara($candidateId);
+
+            return true;
+        });
+
+        if (! $recorded) {
+            return back()->withErrors(['vote' => 'Anda sudah memilih sebelumnya.']);
         }
 
-        // Simpan kandidat terpilih di flash session untuk modal satu kali pakai.
         Session::flash('pilihan', $candidate);
 
         return redirect()->route('pilih.index')->with('status', 'suara_terkirim');
-    }
-
-    /**
-     * Suara hanya boleh terikat ke akun pemilih yang sedang login.
-     * Tidak ada fallback "demo" agar pengunjung anonim tidak dapat
-     * menggunakan hak pilih milik pemilih lain.
-     */
-    private function resolveVoterId(Request $request): int|string|null
-    {
-        $user = $request->user();
-
-        return $user?->isPemilih() ? $user->id : null;
     }
 }

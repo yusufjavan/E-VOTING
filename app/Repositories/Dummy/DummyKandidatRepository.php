@@ -55,10 +55,19 @@ class DummyKandidatRepository implements KandidatRepository
     {
         $items = $this->loadStore();
 
-        $baru = $this->susunRecord([
+        $baru = [
             'id' => $this->nextId($items),
-            'nomor_urut' => $data['nomor_urut'] ?? (count($items) + 1),
-        ] + $data);
+            'nomor_urut' => (int) ($data['nomor_urut'] ?? (count($items) + 1)),
+            'nama' => (string) ($data['nama'] ?? ''),
+            'angkatan' => (string) ($data['angkatan'] ?? ''),
+            'fakultas' => (string) ($data['fakultas'] ?? ''),
+            'tagline' => (string) ($data['tagline'] ?? ''),
+            'foto_url' => $data['foto_url'] ?? null,
+            'visi' => (string) ($data['visi'] ?? ''),
+            'misi' => array_values((array) ($data['misi'] ?? [])),
+            'program_unggulan' => array_values((array) ($data['program_unggulan'] ?? [])),
+            'aktif' => (bool) ($data['aktif'] ?? true),
+        ];
 
         $items[] = $baru;
         $this->saveStore($items);
@@ -72,9 +81,7 @@ class DummyKandidatRepository implements KandidatRepository
 
         foreach ($items as $index => $kandidat) {
             if ((string) $kandidat['id'] === (string) $id) {
-                $items[$index] = $this->susunRecord(
-                    array_merge($kandidat, $data, ['id' => $kandidat['id']])
-                );
+                $items[$index] = array_merge($kandidat, $data, ['id' => $kandidat['id']]);
                 $this->saveStore($items);
 
                 return $items[$index];
@@ -101,76 +108,77 @@ class DummyKandidatRepository implements KandidatRepository
         return true;
     }
 
-    /**
-     * Susun satu record kandidat (satu orang, calon Ketua).
-     *
-     * Field turunan `aktif` selalu dihitung ulang dari `status` agar halaman
-     * publik dan layanan pemungutan suara yang membaca `aktif` tetap konsisten.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private function susunRecord(array $data): array
-    {
-        $status = ($data['status'] ?? 'draft') === 'dipublikasikan' ? 'dipublikasikan' : 'draft';
-
-        return [
-            'id' => $data['id'],
-            'nomor_urut' => (int) ($data['nomor_urut'] ?? 0),
-            'nama' => trim((string) ($data['nama'] ?? '')),
-            'tagline' => (string) ($data['tagline'] ?? ''),
-            'foto_url' => $data['foto_url'] ?? null,
-            'foto_path' => $data['foto_path'] ?? null,
-            'visi' => (string) ($data['visi'] ?? ''),
-            'misi' => array_values((array) ($data['misi'] ?? [])),
-            'program_unggulan' => array_values((array) ($data['program_unggulan'] ?? [])),
-            'status' => $status,
-            'aktif' => $status === 'dipublikasikan',
-        ];
-    }
-
     protected function storeKey(): string
     {
-        return 'cssmora_dummy_kandidat_v2';
+        return 'cssmora_dummy_kandidat_v1';
     }
 
     protected function defaultData(): array
     {
         return [
-            $this->susunRecord([
+            [
                 'id' => 1,
                 'nomor_urut' => 1,
-                'nama' => 'Muhammad Ilham',
-                'visi' => 'CSSMoRA yang inklusif, progresif, dan berdampak bagi seluruh anggota.',
+                'nama' => 'Ahmad Fauzan Pratama',
+                'angkatan' => '2023',
+                'fakultas' => 'Fakultas Syariah dan Hukum',
+                'tagline' => 'Sinergi Kaderisasi, Integritas Organisasi',
+                'foto_url' => null,
+                'visi' => 'Mewujudkan CSSMoRA yang kolaboratif, progresif, dan berakar kuat pada nilai kepesantrenan serta prestasi akademik.',
                 'misi' => [
-                    'Menguatkan kolaborasi antaranggota.',
-                    'Memperluas akses pengembangan diri.',
-                    'Mewujudkan tata kelola yang transparan.',
+                    'Memperkuat program kaderisasi berjenjang dan pendampingan mahasantri baru.',
+                    'Membangun pusat informasi beasiswa, riset, dan pengembangan karier alumni.',
+                    'Mendorong tata kelola organisasi yang transparan dan akuntabel.',
                 ],
                 'program_unggulan' => [
-                    'Forum Aspirasi Anggota',
-                    'Mentoring Akademik',
-                    'CSSMoRA Mengabdi',
+                    'CSSMoRA Mentorship Hub',
+                    'Forum Kajian Ilmiah & Keislaman Nusantara',
+                    'Sistem Informasi Kader Terpadu',
                 ],
-                'status' => 'dipublikasikan',
-            ]),
-            $this->susunRecord([
+                'aktif' => true,
+            ],
+            [
                 'id' => 2,
                 'nomor_urut' => 2,
-                'nama' => 'Ahmad Zaki',
-                'visi' => 'Bersama membangun CSSMoRA yang berdaya, berintegritas, dan berkelanjutan.',
+                'nama' => 'Siti Nurhaliza Rahma',
+                'angkatan' => '2023',
+                'fakultas' => 'Fakultas Ilmu Tarbiyah dan Keguruan',
+                'tagline' => 'Inklusif, Inovatif, Berdaya Saing Global',
+                'foto_url' => null,
+                'visi' => 'Menjadikan CSSMoRA sebagai ruang tumbuh yang inklusif bagi seluruh anggota dalam berkarya, mengabdi, dan berprestasi.',
                 'misi' => [
-                    'Membangun ruang aspirasi yang terbuka.',
-                    'Mengembangkan potensi akademik anggota.',
-                    'Menghadirkan pengabdian yang nyata.',
+                    'Mengoptimalkan kolaborasi antar-komisariat dan jejaring organisasi mahasiswa.',
+                    'Menyelenggarakan inkubator kepemimpinan, kewirausahaan sosial, dan literasi digital.',
+                    'Menghadirkan program pengabdian masyarakat berbasis potensi daerah asal mahasantri.',
                 ],
                 'program_unggulan' => [
-                    'Forum Aspirasi Anggota',
-                    'Mentoring Akademik',
-                    'CSSMoRA Mengabdi',
+                    'Akademi Kepemimpinan Mahasantri',
+                    'CSSMoRA Mengabdi Lintas Daerah',
+                    'Festival Karya & Beasiswa',
                 ],
-                'status' => 'dipublikasikan',
-            ]),
+                'aktif' => true,
+            ],
+            [
+                'id' => 3,
+                'nomor_urut' => 3,
+                'nama' => 'Muhammad Rizky Hidayat',
+                'angkatan' => '2024',
+                'fakultas' => 'Fakultas Sains dan Teknologi',
+                'tagline' => 'Transformasi Digital & Gerakan Nyata',
+                'foto_url' => null,
+                'visi' => 'Membangun CSSMoRA yang adaptif terhadap perkembangan zaman dengan pelayanan anggota yang cepat, terbuka, dan berdampak.',
+                'misi' => [
+                    'Digitalisasi layanan administrasi, database karya, dan komunikasi internal.',
+                    'Memperluas akses pelatihan teknologi, bahasa asing, dan penulisan ilmiah.',
+                    'Menjaga solidaritas dan kesejahteraan anggota melalui forum aspirasi rutin.',
+                ],
+                'program_unggulan' => [
+                    'Portal Layanan Anggota Satu Pintu',
+                    'Klinik Riset & Publikasi Mahasantri',
+                    'Ruang Aspirasi Terbuka Bulanan',
+                ],
+                'aktif' => true,
+            ],
         ];
     }
 }

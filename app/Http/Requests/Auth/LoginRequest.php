@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
 
 class LoginRequest extends FormRequest
 {
@@ -46,14 +46,10 @@ class LoginRequest extends FormRequest
 
         $identifier = trim($this->string('identifier')->toString());
         $user = User::query()
-            ->whereIn('role', ['admin', 'pemilih'])
-            ->where(function ($query) use ($identifier): void {
-                $query->where('nia_pbsb', $identifier)
-                    ->orWhere('email', $identifier);
-            })
+            ->where('nia_pbsb', $identifier)
             ->first();
 
-        if (! $user || ! $user->status_aktif || ! Hash::check($this->input('password'), $user->password)) {
+        if (! $user || ! Hash::check($this->input('password'), $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

@@ -4,71 +4,167 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use ZipArchive;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // Akun Demo Admin
-        // Nama: Ahmad Fauzan
-        // Email: admin@cssmora.test
-        // NIA PBSB: ADMIN001
-        // Password: password
-        // Role: admin
-        User::updateOrCreate(
-            ['email' => 'admin@cssmora.test'],
-            [
-                'nim' => null,
-                'name' => 'Ahmad Fauzan',
-                'nia_pbsb' => 'ADMIN001',
+        $now = now();
+        $hasAsalInstansi = Schema::hasColumn('users', 'asal_instansi');
+
+        // Akun Administrator default (login menggunakan NIA PBSB: ADMIN001)
+        User::query()->updateOrCreate(
+            ['nia_pbsb' => 'ADMIN001'],
+            array_filter([
+                'name' => 'Administrator CSSMoRA',
+                'email' => null,
                 'angkatan' => null,
-                'asal_instansi' => 'Pengurus Pusat CSSMoRA',
-                'email_verified_at' => now(),
-                'password' => Hash::make('password'),
+                'jurusan' => null,
+                'universitas' => null,
+                'asal_instansi' => $hasAsalInstansi ? 'Pengurus Pusat CSSMoRA' : null,
+                'password' => Hash::make('AdminCSSMoRA2026!'),
                 'role' => 'admin',
-                'status_aktif' => true,
                 'sudah_memilih' => false,
-            ]
+            ], fn ($v, $k) => $k !== 'asal_instansi' || $hasAsalInstansi, ARRAY_FILTER_USE_BOTH)
         );
 
-        // Akun Demo Pemilih
-        // Nama: Ahmad Fauzi
-        // NIA PBSB: 2026000001
-        // Password: password
-        // Role: pemilih
-        //
-
-        // 10 Pemilih contoh — termasuk akun demo "Ahmad Fauzi"
-        $pemilih = [
-            ['nim' => '202301001', 'nia_pbsb' => '2026000001', 'name' => 'Ahmad Fauzi',     'email' => 'fauzi@cssmora.test',   'angkatan' => '2023', 'asal_instansi' => 'Institut Teknologi Sepuluh Nopember',          'status_aktif' => true,  'sudah_memilih' => false],
-            ['nim' => '202301002', 'nia_pbsb' => '2026000002', 'name' => 'Siti Nurhaliza',  'email' => 'siti@cssmora.test',    'angkatan' => '2023', 'asal_instansi' => 'Universitas Gadjah Mada',                      'status_aktif' => true,  'sudah_memilih' => true],
-            ['nim' => '202401003', 'nia_pbsb' => '2026000003', 'name' => 'Muhammad Rizky',  'email' => 'rizky@cssmora.test',   'angkatan' => '2024', 'asal_instansi' => 'Universitas Indonesia',                        'status_aktif' => true,  'sudah_memilih' => true],
-            ['nim' => '202401004', 'nia_pbsb' => '2026000004', 'name' => 'Nur Aisyah',      'email' => 'aisyah@cssmora.test',  'angkatan' => '2024', 'asal_instansi' => 'Universitas Islam Negeri Alauddin Makassar',   'status_aktif' => true,  'sudah_memilih' => false],
-            ['nim' => '202501005', 'nia_pbsb' => '2026000005', 'name' => 'Bagas Ramadhan',  'email' => 'bagas@cssmora.test',   'angkatan' => '2025', 'asal_instansi' => 'Universitas Mataram',                          'status_aktif' => false, 'sudah_memilih' => false],
-            ['nim' => '202301006', 'nia_pbsb' => '2026000006', 'name' => 'Dina Maulida',    'email' => 'dina@cssmora.test',    'angkatan' => '2023', 'asal_instansi' => 'Institut Pertanian Bogor',                     'status_aktif' => true,  'sudah_memilih' => true],
-            ['nim' => '202401007', 'nia_pbsb' => '2026000007', 'name' => 'Fajar Hidayat',   'email' => 'fajar@cssmora.test',   'angkatan' => '2024', 'asal_instansi' => 'Universitas Islam Negeri Sunan Kalijaga Yogyakarta', 'status_aktif' => true, 'sudah_memilih' => false],
-            ['nim' => '202201008', 'nia_pbsb' => '2026000008', 'name' => 'Lestari Dewi',    'email' => 'lestari@cssmora.test', 'angkatan' => '2022', 'asal_instansi' => 'Universitas Airlangga',                        'status_aktif' => true,  'sudah_memilih' => true],
-            ['nim' => '202301009', 'nia_pbsb' => '2026000009', 'name' => 'Rendi Kurniawan', 'email' => 'rendi@cssmora.test',   'angkatan' => '2023', 'asal_instansi' => 'Universitas Islam Negeri Raden Fatah Palembang', 'status_aktif' => true, 'sudah_memilih' => true],
-            ['nim' => '202501010', 'nia_pbsb' => '2026000010', 'name' => 'Zahra Amalia',    'email' => 'zahra@cssmora.test',   'angkatan' => '2025', 'asal_instansi' => 'Universitas Islam Negeri Syarif Hidayatullah Jakarta', 'status_aktif' => false, 'sudah_memilih' => false],
-        ];
-
-        foreach ($pemilih as $data) {
-            User::updateOrCreate(
-                ['email' => $data['email']],
-                [
-                    'nim' => $data['nim'],
-                    'nia_pbsb' => $data['nia_pbsb'],
-                    'name' => $data['name'],
-                    'angkatan' => $data['angkatan'],
-                    'asal_instansi' => $data['asal_instansi'],
-                    'email_verified_at' => now(),
-                    'password' => Hash::make('password'),
-                    'role' => 'pemilih',
-                    'status_aktif' => $data['status_aktif'],
-                    'sudah_memilih' => $data['sudah_memilih'],
-                ]
-            );
+        $excelPath = base_path('data_dengan_password final.xlsx');
+        if (! is_file($excelPath)) {
+            throw new RuntimeException("File Excel tidak ditemukan: {$excelPath}");
         }
+
+        $rows = $this->readXlsxRows($excelPath);
+        $batch = [];
+        $count = 0;
+
+        foreach ($rows as $rowNumber => $row) {
+            $nia = trim($row['C'] ?? '');
+            $name = $this->cleanText($row['B'] ?? '');
+            $angkatan = trim($row['D'] ?? '');
+            $jurusan = $this->cleanText($row['E'] ?? '');
+            $universitas = $this->cleanText($row['F'] ?? '');
+            $plainPassword = trim($row['G'] ?? '');
+
+            if ($nia === '' && $name === '' && $plainPassword === '') {
+                continue;
+            }
+
+            if ($nia === '' || $name === '' || $plainPassword === '') {
+                throw new RuntimeException("Data tidak lengkap pada baris Excel ke-{$rowNumber}.");
+            }
+
+            $record = [
+                'nia_pbsb' => $nia,
+                'name' => $name,
+                'email' => null,
+                'angkatan' => $angkatan !== '' ? $angkatan : null,
+                'jurusan' => $jurusan !== '' ? $jurusan : null,
+                'universitas' => $universitas !== '' ? $universitas : null,
+                'password' => Hash::make($plainPassword),
+                'role' => 'pemilih',
+                'sudah_memilih' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            if ($hasAsalInstansi) {
+                $record['asal_instansi'] = $universitas !== '' ? $universitas : null;
+            }
+            $batch[] = $record;
+
+            $count++;
+
+            if (count($batch) >= 250) {
+                $updateCols = ['name', 'email', 'angkatan', 'jurusan', 'universitas', 'password', 'role', 'updated_at'];
+                if ($hasAsalInstansi) {
+                    $updateCols[] = 'asal_instansi';
+                }
+                DB::table('users')->upsert($batch, ['nia_pbsb'], $updateCols);
+                $batch = [];
+            }
+        }
+
+        if ($batch !== []) {
+            $updateCols = ['name', 'email', 'angkatan', 'jurusan', 'universitas', 'password', 'role', 'updated_at'];
+            if ($hasAsalInstansi) {
+                $updateCols[] = 'asal_instansi';
+            }
+            DB::table('users')->upsert($batch, ['nia_pbsb'], $updateCols);
+        }
+
+        $this->command?->info("Berhasil mengimpor {$count} pemilih + 1 admin (semua password di-hash).");
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    private function readXlsxRows(string $path): array
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException("Gagal membuka arsip XLSX: {$path}");
+        }
+
+        $sharedStrings = [];
+        $sharedXmlStr = $zip->getFromName('xl/sharedStrings.xml');
+        if ($sharedXmlStr !== false) {
+            $sharedXml = simplexml_load_string($sharedXmlStr);
+            foreach ($sharedXml->si as $si) {
+                if (isset($si->t)) {
+                    $sharedStrings[] = (string) $si->t;
+                } else {
+                    $text = '';
+                    foreach ($si->r as $run) {
+                        $text .= (string) $run->t;
+                    }
+                    $sharedStrings[] = $text;
+                }
+            }
+        }
+
+        $sheetXmlStr = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        if ($sheetXmlStr === false) {
+            throw new RuntimeException('Worksheet sheet1.xml tidak ditemukan di dalam XLSX.');
+        }
+
+        $sheetXml = simplexml_load_string($sheetXmlStr);
+        $rows = [];
+
+        foreach ($sheetXml->sheetData->row as $row) {
+            $rowIndex = (int) $row['r'];
+            if ($rowIndex === 1) {
+                continue;
+            }
+
+            $cells = [];
+            foreach ($row->c as $cell) {
+                $type = (string) $cell['t'];
+                $val = isset($cell->v) ? (string) $cell->v : '';
+
+                if ($type === 's') {
+                    $val = $sharedStrings[(int) $val] ?? '';
+                } elseif ($type === 'inlineStr') {
+                    $val = (string) $cell->is->t;
+                }
+
+                $col = preg_replace('/\d+/', '', (string) $cell['r']);
+                $cells[$col] = $val;
+            }
+
+            $rows[$rowIndex] = $cells;
+        }
+
+        return $rows;
+    }
+
+    private function cleanText(string $value): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $value));
     }
 }

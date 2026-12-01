@@ -23,12 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
         ]);
 
-        // Aplikasi berjalan di belakang reverse proxy (nginx) di server sewaan,
-        // sehingga deteksi HTTPS & IP klien mengandalkan header X-Forwarded-*.
-        // HANYA percayai proxy di jaringan privat (reverse proxy satu host / bridge
-        // Docker). JANGAN gunakan '*': jika port container terjangkau langsung,
-        // '*' membuat X-Forwarded-For/Proto bisa dipalsukan → throttle login bisa
-        // ditembus dan deteksi HTTPS tertipu. Daftar bisa ditimpa lewat TRUSTED_PROXIES.
+        // Aplikasi berjalan di belakang reverse proxy (nginx) di server sewaan.
         $middleware->trustProxies(
             at: array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16')))),
             headers: Request::HEADER_X_FORWARDED_FOR

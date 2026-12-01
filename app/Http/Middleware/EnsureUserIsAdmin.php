@@ -9,12 +9,12 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsAdmin
 {
     /**
-     * Pastikan pengguna yang mengakses rute admin memiliki peran administrator.
+     * Allow access only to authenticated users with the admin role.
      */
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user()?->isAdmin()) {
-            abort(403, 'Akses ditolak. Halaman ini hanya untuk administrator.');
+            abort(403, 'Akses khusus administrator.');
         }
 
         return $next($request);

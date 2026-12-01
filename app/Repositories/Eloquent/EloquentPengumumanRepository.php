@@ -5,17 +5,17 @@ namespace App\Repositories\Eloquent;
 use App\Models\Pengumuman;
 use App\Repositories\PengumumanRepository;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class EloquentPengumumanRepository implements PengumumanRepository
 {
     public function semua(): array
     {
         return Pengumuman::query()
-            ->orderByDesc('dipublikasikan_pada')
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Pengumuman $pengumuman): array => $this->toArray($pengumuman))
+            ->map(fn (Pengumuman $p): array => $this->toArray($p))
             ->all();
     }
 
@@ -23,96 +23,91 @@ class EloquentPengumumanRepository implements PengumumanRepository
     {
         return Pengumuman::query()
             ->where('dipublikasikan', true)
-            ->orderByDesc('dipublikasikan_pada')
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Pengumuman $pengumuman): array => $this->toArray($pengumuman))
+            ->map(fn (Pengumuman $p): array => $this->toArray($p))
             ->all();
     }
 
     public function cariById(int|string $id): ?array
     {
-        $pengumuman = Pengumuman::query()->find($id);
+        $p = Pengumuman::query()->find($id);
 
-        return $pengumuman ? $this->toArray($pengumuman) : null;
+        return $p ? $this->toArray($p) : null;
     }
 
     public function simpan(array $data): array
     {
-        $dipublikasikanPada = ! empty($data['dipublikasikan_pada'])
-            ? Carbon::parse((string) $data['dipublikasikan_pada'])
-            : now();
+        $p = new Pengumuman();
+        $this->fillModel($p, $data);
+        $p->save();
 
-        $pengumuman = Pengumuman::create([
-            'judul' => (string) ($data['judul'] ?? ''),
-            'isi' => (string) ($data['isi'] ?? ''),
-            'kategori' => (string) ($data['kategori'] ?? 'Informasi'),
-            'tanggal' => $dipublikasikanPada->toDateString(),
-            'dipublikasikan_pada' => $dipublikasikanPada,
-            'dipublikasikan' => (bool) ($data['aktif'] ?? $data['dipublikasikan'] ?? true),
-        ]);
-
-        return $this->toArray($pengumuman);
+        return $this->toArray($p->fresh());
     }
 
     public function perbarui(int|string $id, array $data): ?array
     {
-        $pengumuman = Pengumuman::query()->find($id);
-
-        if (! $pengumuman) {
+        $p = Pengumuman::query()->find($id);
+        if (! $p) {
             return null;
         }
 
-        $payload = [];
+        $this->fillModel($p, $data);
+        $p->save();
 
-        foreach (['judul', 'isi', 'kategori'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = (string) $data[$field];
-            }
-        }
-
-        if (array_key_exists('dipublikasikan_pada', $data) && ! empty($data['dipublikasikan_pada'])) {
-            $waktu = Carbon::parse((string) $data['dipublikasikan_pada']);
-            $payload['dipublikasikan_pada'] = $waktu;
-            $payload['tanggal'] = $waktu->toDateString();
-        }
-
-        if (array_key_exists('aktif', $data) || array_key_exists('dipublikasikan', $data)) {
-            $payload['dipublikasikan'] = (bool) ($data['aktif'] ?? $data['dipublikasikan']);
-        }
-
-        $pengumuman->update($payload);
-
-        return $this->toArray($pengumuman->fresh());
+        return $this->toArray($p->fresh());
     }
 
     public function hapus(int|string $id): bool
     {
-        $pengumuman = Pengumuman::query()->find($id);
-
-        if (! $pengumuman) {
+        $p = Pengumuman::query()->find($id);
+        if (! $p) {
             return false;
         }
 
-        return (bool) $pengumuman->delete();
+        return (bool) $p->delete();
+    }
+
+    private function fillModel(Pengumuman $p, array $data): void
+    {
+        if (isset($data['judul'])) {
+            $p->judul = (string) $data['judul'];
+        }
+        if (isset($data['isi'])) {
+            $p->isi = (string) $data['isi'];
+        }
+        if (Schema::hasColumn('pengumuman', 'kategori') && isset($data['kategori'])) {
+            $p->kategori = (string) $data['kategori'];
+        }
+
+        $tgl = $data['dipublikasikan_pada'] ?? $data['tanggal'] ?? now();
+        $dt = Carbon::parse((string) $tgl, 'Asia/Jakarta');
+        $p->tanggal = $dt->format('Y-m-d');
+
+        if (Schema::hasColumn('pengumuman', 'dipublikasikan_pada')) {
+            $p->dipublikasikan_pada = $dt;
+        }
+
+        if (isset($data['aktif'])) {
+            $p->dipublikasikan = (bool) $data['aktif'];
+        }
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function toArray(Pengumuman $pengumuman): array
+    private function toArray(Pengumuman $p): array
     {
-        $dipublikasikanPada = $pengumuman->dipublikasikan_pada
-            ?? ($pengumuman->tanggal ? Carbon::parse($pengumuman->tanggal) : $pengumuman->created_at);
+        $pubDate = $p->dipublikasikan_pada ?? $p->tanggal ?? $p->created_at ?? now();
 
         return [
-            'id' => $pengumuman->id,
-            'judul' => (string) $pengumuman->judul,
-            'isi' => (string) $pengumuman->isi,
-            'kategori' => (string) ($pengumuman->kategori ?? 'Informasi'),
-            'dipublikasikan_pada' => $dipublikasikanPada?->toIso8601String() ?? now()->toIso8601String(),
-            'aktif' => (bool) $pengumuman->dipublikasikan,
+            'id' => $p->id,
+            'judul' => (string) $p->judul,
+            'isi' => (string) $p->isi,
+            'kategori' => (string) ($p->kategori ?? 'Informasi'),
+            'dipublikasikan_pada' => Carbon::parse($pubDate)->toIso8601String(),
+            'aktif' => (bool) $p->dipublikasikan,
         ];
     }
 }
