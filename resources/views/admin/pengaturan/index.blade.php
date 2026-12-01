@@ -268,6 +268,17 @@
                             ])>
                             Tutup pemungutan suara
                         </button>
+
+                        @if ($status !== 'belum_dimulai')
+                            <form method="POST" action="{{ route('admin.pengaturan.reset') }}"
+                                onsubmit="return confirm('Reset status pemilihan kembali ke Belum Dimulai?')">
+                                @csrf
+                                <button type="submit"
+                                    class="w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-400/40">
+                                    Reset ke Belum Dimulai
+                                </button>
+                            </form>
+                        @endif
                     </div>
 
                     @if ($status === 'belum_dimulai')

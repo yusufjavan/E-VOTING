@@ -47,6 +47,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/pengaturan', [AdminPengaturanController::class, 'update'])->name('pengaturan.update');
     Route::post('/pengaturan/mulai', [AdminPengaturanController::class, 'mulai'])->name('pengaturan.mulai');
     Route::post('/pengaturan/tutup', [AdminPengaturanController::class, 'tutup'])->name('pengaturan.tutup');
+    Route::post('/pengaturan/reset', [AdminPengaturanController::class, 'reset'])->name('pengaturan.reset');
 
     Route::get('/pengumuman', [AdminPengumumanController::class, 'index'])->name('pengumuman.index');
     Route::post('/pengumuman', [AdminPengumumanController::class, 'store'])->name('pengumuman.store');
