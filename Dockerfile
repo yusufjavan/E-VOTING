@@ -66,8 +66,9 @@ COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
 
-# Hak akses direktori yang perlu ditulis Laravel
-RUN chown -R www-data:www-data storage bootstrap/cache \
+# Hak akses direktori yang perlu ditulis Laravel dan nginx (upload temp body)
+RUN mkdir -p /var/lib/nginx/tmp/client_body /var/lib/nginx/tmp/proxy /var/lib/nginx/tmp/fastcgi \
+    && chown -R www-data:www-data storage bootstrap/cache /var/lib/nginx /var/log/nginx \
     && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 80

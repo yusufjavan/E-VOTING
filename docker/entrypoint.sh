@@ -36,7 +36,8 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Pastikan izin direktori tulis benar.
-chown -R www-data:www-data storage bootstrap/cache || true
+# Pastikan izin direktori tulis Laravel & temp upload nginx benar.
+mkdir -p /var/lib/nginx/tmp/client_body /var/lib/nginx/tmp/proxy /var/lib/nginx/tmp/fastcgi storage/app/public/kandidat || true
+chown -R www-data:www-data /var/lib/nginx storage bootstrap/cache || true
 
 exec "$@"
