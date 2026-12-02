@@ -315,7 +315,7 @@
                     </div>
 
                     <h4 class="mt-4 text-lg font-bold leading-snug text-[#0B42C1]">
-                        {{ $pengaturan['nama_pemilihan'] ?? 'Ketua & Wakil Ketua CSSMoRA' }}
+                        {{ $pengaturan['nama_pemilihan'] ?? 'Ketua CSSMoRA' }}
                     </h4>
                     <p class="mt-1 text-xs text-slate-400">
                         {{ $pengaturan['nama_organisasi'] ?? 'CSSMoRA' }} &middot; Periode aktif

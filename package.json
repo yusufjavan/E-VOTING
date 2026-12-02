@@ -22,9 +22,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "alpinejs": "^3.17.5",
-        "chromedriver": "^158.0.1",
-        "selenium-webdriver": "^4.51.0"
+        "alpinejs": "^3.17.5"
     },
     "name": "e-voting",
     "version": "1.0.0",

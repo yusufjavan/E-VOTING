@@ -198,4 +198,38 @@ class PengaturanController extends Controller
 
         return redirect()->route('admin.pengaturan.index')->with('status', 'Pemungutan suara berhasil ditutup.');
     }
+
+    public function reset(Request $request): RedirectResponse
+    {
+        if ($this->pengaturanRepo->statusPemilihan() === 'belum_dimulai') {
+            return back()->with('status', 'Status pemilihan sudah Belum Dimulai.');
+        }
+
+        $riwayat = $this->pengaturanRepo->ambil('riwayat_kontrol', []);
+        $riwayat[] = [
+            'keterangan' => 'Status pemilihan direset ke Belum Dimulai',
+            'oleh' => $request->user()?->name ?? 'Administrator',
+            'waktu' => Carbon::now(Aturan::ZONA_WAKTU)->toIso8601String(),
+        ];
+
+        $sekarang = Carbon::now(Aturan::ZONA_WAKTU);
+        $payload = [
+            'status_pemilihan' => 'belum_dimulai',
+            'riwayat_kontrol' => $riwayat,
+            'diperbarui_pada' => $sekarang->toIso8601String(),
+            'diperbarui_oleh' => $request->user()?->name ?? 'Administrator',
+        ];
+
+        $waktuSelesai = $this->pengaturanRepo->ambil('waktu_selesai');
+        if (empty($waktuSelesai) || Carbon::parse((string) $waktuSelesai, Aturan::ZONA_WAKTU)->lessThanOrEqualTo($sekarang)) {
+            $mulaiBaru = $sekarang->copy()->addDays(2)->setTime(8, 0, 0);
+            $selesaiBaru = $sekarang->copy()->addDays(4)->setTime(17, 0, 0);
+            $payload['waktu_mulai'] = $mulaiBaru->toIso8601String();
+            $payload['waktu_selesai'] = $selesaiBaru->toIso8601String();
+        }
+
+        $this->pengaturanRepo->perbaruiBanyak($payload);
+
+        return redirect()->route('admin.pengaturan.index')->with('status', 'Status pemilihan berhasil direset ke Belum Dimulai.');
+    }
 }

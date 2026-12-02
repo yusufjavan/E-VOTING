@@ -1,0 +1,10 @@
+# Override SEMENTARA untuk mensimulasikan VPS 2 vCPU / 8 GB.
+# Pakai hanya untuk uji beban:
+#   docker compose -f docker-compose.yml -f docker-compose.vpssim.yml up -d
+services:
+  app:
+    cpus: "1.5"
+    mem_limit: 4g
+  db:
+    cpus: "0.5"
+    mem_limit: 3g
