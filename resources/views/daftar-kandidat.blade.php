@@ -92,12 +92,9 @@
                                 @endif
                             </div>
                             <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
-                                <span class="inline-block rounded bg-accent-lime/20 px-2 py-0.5 text-[10px] font-bold text-green-700">Calon Ketua & Wakil Ketua</span>
+                                <span class="inline-block rounded bg-accent-lime/20 px-2 py-0.5 text-[10px] font-bold text-green-700">Calon Ketua</span>
                                 <h3 class="mt-1 break-words text-xl font-bold text-slate-900">{{ $k['nama'] }}</h3>
                                 <p class="mt-1 break-words text-xs italic text-blue-600">"{{ $k['tagline'] }}"</p>
-                                <p class="mt-2 break-words text-xs text-slate-600">
-                                    <span class="font-semibold text-blue-800">{{ $k['nama'] }}:</span> {{ $k['fakultas'] }} ({{ $k['angkatan'] }})
-                                </p>
                             </div>
                         </div>
                     </div>

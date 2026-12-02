@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    # Di VPS, APP_IMAGE menunjuk ke image GHCR (di-pull, bukan di-build).
+    image: ${APP_IMAGE:-cssmora-evoting:latest}
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Bind ke 127.0.0.1 secara default → port HANYA terjangkau reverse proxy
+      # di host yang sama (tempat TLS diterminasi, PRD §8). Ini mencegah akses
+      # langsung dari internet yang akan memungkinkan pemalsuan X-Forwarded-*.
+      # Jika LB berada di host lain, set APP_BIND=0.0.0.0 dan batasi via firewall.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80"
+    volumes:
+      # Simpan foto kandidat & file yang diunggah agar tahan restart.
+      - app_storage:/var/www/html/storage/app
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-cssmora_evoting}
+      MYSQL_USER: ${DB_USERNAME:-cssmora}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-ubah_password_ini}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ubah_root_password_ini}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql.cnf:/etc/mysql/conf.d/zz-tuning.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD:-ubah_root_password_ini}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  db_data:
+  app_storage:
