@@ -138,7 +138,7 @@
 
                         <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
                             <h3 class="break-words text-lg font-bold text-slate-900">{{ $kandidat['nama'] }}</h3>
-                            <p class="text-xs text-blue-600 font-semibold">Calon Ketua & Wakil Ketua</p>
+                            <p class="text-xs text-blue-600 font-semibold">Calon Ketua</p>
                             <p class="mt-1 break-words text-xs italic text-slate-500">"{{ $kandidat['tagline'] }}"</p>
 
                             <div class="mt-3">
